@@ -1,0 +1,31 @@
+# Progress web-bkmm
+
+Tanggal: 30 November 2026
+
+## Sudah dibuat
+
+- Virtual environment `.venv` menggunakan Python 3.12.
+- Kerangka awal proyek Django: `manage.py` dan konfigurasi di `config/`.
+- Django terpasang.
+
+## Baru dibuat hari ini
+
+- `README.md` berisi cara menjalankan proyek pada port 8100.
+- `progress.md` untuk mencatat progress proyek.
+
+
+# Conventional Commit Types
+untuk melakukan commit pada repository [web-bkmm](https://github.com/kimithora/web-bkmm) kedepannya
+| Tipe | Fungsi |
+|---|---|
+| `feat` | Menambahkan fitur baru |
+| `fix` | Memperbaiki bug |
+| `docs` | Perubahan dokumentasi |
+| `style` | Perubahan format kode tanpa mengubah logika |
+| `refactor` | Merapikan struktur kode tanpa mengubah perilaku |
+| `test` | Menambahkan atau memperbaiki pengujian |
+| `chore` | Pemeliharaan proyek atau konfigurasi |
+| `perf` | Meningkatkan performa aplikasi |
+| `build` | Perubahan sistem build atau dependency |
+| `ci` | Perubahan konfigurasi CI/CD |
+| `revert` | Membatalkan commit sebelumnya |
