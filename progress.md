@@ -1,17 +1,21 @@
 # Progress web-bkmm
 
-Tanggal: 30 November 2026
+Tanggal: 30 November 2026, Kontributor: **Kimithora**
 
 ## Sudah dibuat
 
 - Virtual environment `.venv` menggunakan Python 3.12.
 - Kerangka awal proyek Django: `manage.py` dan konfigurasi di `config/`.
 - Django terpasang.
+- Membuat alur sistem
+- Gitignore
 
 ## Baru dibuat hari ini
 
 - `README.md` berisi cara menjalankan proyek pada port 8100.
 - `progress.md` untuk mencatat progress proyek.
+- `sistemflow.mmd` untuk alur sistem projek.
+- `.gitignore` yang berisi item yang bakal di ignore saat push ke repository.
 
 
 # Conventional Commit Types
