@@ -33,3 +33,8 @@ untuk melakukan commit pada repository [web-bkmm](https://github.com/kimithora/w
 | `build` | Perubahan sistem build atau dependency |
 | `ci` | Perubahan konfigurasi CI/CD |
 | `revert` | Membatalkan commit sebelumnya |
+
+tanggal : 30 November 2026, kontributor: **olpie-8**
+
+# yg udah dibuat
+- akun git
