@@ -5,10 +5,10 @@ Tanggal: 30 November 2026, Kontributor: **Kimithora**
 ## Sudah dibuat
 
 - Virtual environment `.venv` menggunakan Python 3.12.
-- Kerangka awal proyek Django: `manage.py` dan konfigurasi di `config/`.
-- Django terpasang.
-- Membuat alur sistem
-- Gitignore
+- Kerangka awal proyek Django: `backend/manage.py` dan konfigurasi di `backend/config/`.
+- Django terpasang (Django 6.1.3).
+- Membuat alur sistem.
+- Gitignore.
 
 ## Baru dibuat hari ini
 
@@ -36,11 +36,5 @@ untuk melakukan commit pada repository [web-bkmm](https://github.com/kimithora/w
 
 tanggal : 30 November 2026, kontributor: **olpie-8**
 
-## yang sudah dibuat
-- akun github
-- config git
-
-tanggal : 30 November 2026, kontributor: **olpie-8**
-## yang sudah dibuat 
-- akun github
-- config git
+# yg udah dibuat
+- akun git

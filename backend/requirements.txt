@@ -1,0 +1,9 @@
+# Dependency backend WEB-BKMM
+# Tahap 1 — Project Foundation
+Django==6.1.3
+
+# Dependency tahap berikutnya (aktifkan saat implementasi):
+# djangorestframework
+# django-cors-headers
+# Pillow
+# python-decouple
