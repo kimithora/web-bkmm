@@ -1,18 +1,33 @@
-# WEB-BKMM
+# WEB-BKMM — LAREH
 
-Sistem Informasi Pemesanan dan Manajemen Layanan BKMM. Proyek ini memisahkan
-backend Django (REST API) dan frontend statis (HTML, CSS, JavaScript, Bootstrap 5)
-dalam satu repository.
+**Sistem Informasi Layanan dan Manajemen Kebudayaan BKMM Jawa Barat**
 
-## Status proyek
+*“Sakali Aie Gadang, Sakali Tapian Baraliah.”*
 
-Saat ini berada pada **Tahap 1 — Project Foundation (scaffolding)**.
+Proyek ini memisahkan backend Django (REST API) dan frontend statis (HTML, CSS, JavaScript, Bootstrap 5) dalam satu repository.
+
+## Daftar Isi
+
+- [Project Overview](#1-project-overview)
+- [Project Structure](#2-project-structure)
+- [Team & Responsibilities](#3-team--responsibilities)
+- [Installation & Setup](#4-installation--setup)
+- [Database Migration](#5-database-migration)
+- [Django Applications](#6-django-applications)
+- [Roadmap](#7-roadmap)
+- [Git & Contribution Guidelines](#8-git--contribution-guidelines)
+- [Project Documentation](#9-project-documentation)
+
+## 1. Project Overview
+
+### Status Proyek
+
+Saat ini berada pada **Tahap 1 — Project Foundation (Scaffolding)**.
 
 Sudah disiapkan:
 
 - Proyek Django di `backend/` dengan konfigurasi `config/`.
-- Sembilan aplikasi Django: `accounts`, `services`, `packages`, `bookings`,
-  `schedules`, `inventory`, `payments`, `galleries`, dan `reports`.
+- Sembilan aplikasi Django: `accounts`, `services`, `packages`, `bookings`, `schedules`, `inventory`, `payments`, `galleries`, dan `reports`.
 - Struktur frontend di `frontend/` beserta halaman dasar `index.html`.
 - Database SQLite3 dikonfigurasi melalui Django ORM.
 - Pemeriksaan konfigurasi Django berhasil (`manage.py check`).
@@ -25,27 +40,22 @@ Belum diimplementasikan:
 - Migrasi database dan data awal.
 - Fitur katalog, booking, pembayaran, jadwal, inventaris, dan laporan.
 
-> **Penting:** migrasi database belum dijalankan. Custom user model
-> (`accounts.User`) harus dibuat **sebelum** `makemigrations`/`migrate` pertama.
-> Jika `migrate` dijalankan sekarang, Django akan membuat tabel `auth_user`
-> bawaan yang nantinya menyulitkan penggantian user model.
+> **Penting:** Migrasi database belum dijalankan. Custom user model (`accounts.User`) harus dibuat sebelum `makemigrations`/`migrate` pertama. Jika `migrate` dijalankan sekarang, Django akan membuat tabel `auth_user` bawaan yang nantinya menyulitkan penggantian user model.
 
-## Teknologi
+### Teknologi
 
-| Bagian | Teknologi |
-|---|---|
-| Backend | Python 3.12, Django 6.1.3 |
-| API (rencana) | Django REST Framework |
-| Database | SQLite3 (`backend/db.sqlite3`) |
-| Frontend | HTML5, CSS3, JavaScript Vanilla, Bootstrap 5.3.3, Bootstrap Icons |
-| Autentikasi (rencana) | Django Authentication, custom user model, Google OAuth |
-| Penyimpanan file | Local media storage |
+| Bagian                | Teknologi                                                         |
+| --------------------- | ----------------------------------------------------------------- |
+| Backend               | Python 3.12, Django 6.1.3                                         |
+| API (rencana)         | Django REST Framework                                             |
+| Database              | SQLite3 (`backend/db.sqlite3`)                                    |
+| Frontend              | HTML5, CSS3, JavaScript Vanilla, Bootstrap 5.3.3, Bootstrap Icons |
+| Autentikasi (rencana) | Django Authentication, custom user model, Google OAuth            |
+| Penyimpanan file      | Local media storage                                               |
 
-Dependency backend saat ini tercatat di `backend/requirements.txt`. Dependency
-tahap berikutnya (DRF, CORS, Pillow, dan sebagainya) akan diaktifkan saat
-implementasi tahap terkait.
+Dependency backend saat ini tercatat di `backend/requirements.txt`. Dependency tahap berikutnya (DRF, CORS, Pillow, dan sebagainya) akan diaktifkan saat implementasi tahap terkait.
 
-## Struktur direktori
+## 2. Project Structure
 
 ```text
 web-bkmm/
@@ -82,12 +92,199 @@ web-bkmm/
 └── sistemflow.mmd
 ```
 
-Setiap aplikasi Django memiliki file dasar: `models.py`, `views.py`, `admin.py`,
-`apps.py`, `tests.py`, serta file pendukung `serializers.py`, `urls.py`,
-`permissions.py`, dan `services.py`. Isinya masih berupa kerangka dan akan diisi
-sesuai tahapan pengembangan.
+Setiap aplikasi Django memiliki file dasar: `models.py`, `views.py`, `admin.py`, `apps.py`, `tests.py`, serta file pendukung `serializers.py`, `urls.py`, `permissions.py`, dan `services.py`. Isinya masih berupa kerangka dan akan diisi sesuai tahapan pengembangan.
 
-## Prasyarat
+## 3. Team & Responsibilities
+
+### Dokumentasi Tim Pengembangan
+
+Versi Dokumen: 1.0 · Tanggal: 5 Desember 2026
+
+- **Proyek:** LAREH – Sistem Informasi Layanan dan Manajemen Kebudayaan BKMM Jawa Barat
+- **Organisasi:** Badan Kesatuan Mahasiswa Minang Jawa Barat (BKMM Jabar)
+- **Tagline:** *Sakali Aie Gadang, Sakali Tapian Baraliah.*
+- **Jumlah Anggota:** 3 Orang
+- **Tim Pengembang:** Kimi, Oliv, dan Yana
+
+#### 3.1 Pendahuluan
+
+Dalam proses pengembangan sistem LAREH, diperlukan pembagian tugas dan tanggung jawab yang terstruktur agar setiap anggota tim memiliki ruang lingkup pekerjaan yang jelas. Pembagian ini bertujuan untuk memastikan seluruh aspek pengembangan sistem, mulai dari perencanaan, perancangan, implementasi, pengujian, hingga dokumentasi, dapat dilaksanakan secara sistematis.
+
+Tim pengembangan LAREH terdiri atas tiga orang dengan tanggung jawab yang berbeda, tetapi saling terintegrasi. Pembagian peran dilakukan berdasarkan fokus keahlian, tingkat penguasaan teknis, serta kebutuhan pengembangan sistem.
+
+Struktur tim dibentuk dengan mempertimbangkan keseimbangan beban kerja dan efektivitas kolaborasi. Setiap anggota memiliki tanggung jawab utama masing-masing, tetapi tetap diwajibkan memahami proses kerja anggota lainnya agar pengembangan sistem tidak bergantung sepenuhnya pada satu individu.
+
+#### 3.2 Struktur Organisasi Tim
+
+Struktur tim pengembangan LAREH terdiri atas tiga posisi utama:
+
+1. **Kimi — Technical Lead & Backend Engineer**
+2. **Oliv — Frontend Developer & UI/UX Designer**
+3. **Yana — System Analyst & Quality Assurance Engineer**
+
+Ketiga posisi tersebut memiliki keterkaitan dalam siklus pengembangan perangkat lunak. Technical Lead bertanggung jawab terhadap fondasi dan implementasi teknis sistem, Frontend Developer bertanggung jawab terhadap antarmuka dan pengalaman pengguna, sedangkan System Analyst bertanggung jawab terhadap analisis kebutuhan, pemodelan proses bisnis, dan pengujian kualitas sistem.
+
+#### 3.3 Pembagian Tugas dan Tanggung Jawab
+
+##### Kimi — Technical Lead & Backend Engineer
+
+**Fokus utama:** Arsitektur sistem, backend development, database management, pengembangan API, integrasi sistem, dan pengelolaan repository.
+
+Kimi bertanggung jawab sebagai pemimpin teknis yang mengarahkan proses pengembangan dari sisi implementasi dan infrastruktur perangkat lunak. Peran ini mencakup pengambilan keputusan teknis, pengembangan komponen backend, serta memastikan seluruh bagian sistem dapat berkomunikasi dengan baik.
+
+| Bidang                      | Tanggung Jawab                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Technical Leadership        | Menentukan arsitektur sistem, standar coding, struktur proyek, dan keputusan teknis.                      |
+| Backend Development         | Mengembangkan Django, business logic, autentikasi, dan otorisasi pengguna.                                |
+| Database Management         | Merancang database SQLite3, ERD teknis, relasi tabel, serta implementasi Django ORM.                      |
+| API Development             | Mengembangkan REST API, endpoint, serializer, validasi, dan pengelolaan respons API.                      |
+| API Integration             | Mengelola integrasi frontend dengan backend serta memastikan pertukaran data berjalan sesuai spesifikasi. |
+| Git & Repository Management | Mengelola repository utama, branch, Pull Request, proses merge, dan code review.                          |
+| Deployment                  | Mengelola konfigurasi backend dan proses deployment aplikasi.                                             |
+| Technical Documentation     | Menyusun dokumentasi arsitektur, konfigurasi teknis, API, dan struktur backend.                           |
+
+**Hasil pekerjaan yang diharapkan:**
+
+- Arsitektur dan struktur backend sistem.
+- Database dan relasi antartabel.
+- REST API beserta dokumentasinya.
+- Sistem autentikasi dan otorisasi.
+- Integrasi frontend dan backend.
+- Repository yang terorganisasi.
+- Konfigurasi deployment aplikasi.
+
+##### Oliv — Frontend Developer & UI/UX Designer
+
+**Fokus utama:** Perancangan antarmuka, pengalaman pengguna, implementasi frontend, dan pengujian tampilan.
+
+Oliv bertanggung jawab terhadap pengembangan sisi visual dan interaksi pengguna pada sistem LAREH. Peran ini memastikan bahwa sistem memiliki tampilan yang konsisten, mudah digunakan, responsif, dan sesuai dengan identitas visual yang telah ditentukan.
+
+| Bidang                | Tanggung Jawab                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| UI/UX Design          | Membuat wireframe, prototype, layout, dan design system.                              |
+| Frontend Development  | Mengembangkan antarmuka menggunakan HTML, CSS, JavaScript, dan Bootstrap.             |
+| Component Development | Membuat navbar, sidebar, form, modal, tabel, tombol, dan komponen antarmuka lainnya.  |
+| Responsive Design     | Memastikan tampilan website dapat menyesuaikan berbagai ukuran layar dan perangkat.   |
+| Frontend Interaction  | Mengembangkan navigasi, interaksi pengguna, validasi tampilan, dan perilaku komponen. |
+| Frontend Testing      | Memeriksa tampilan, responsivitas, konsistensi desain, dan fungsi antarmuka.          |
+| Git & Version Control | Mengelola branch pribadi, commit, push, pull, dan Pull Request.                       |
+| UI Documentation      | Mendokumentasikan desain, komponen antarmuka, dan standar visual.                     |
+
+**Hasil pekerjaan yang diharapkan:**
+
+- Wireframe dan prototype antarmuka.
+- Design system dan panduan visual.
+- Halaman frontend website.
+- Komponen UI yang dapat digunakan kembali.
+- Tampilan responsif.
+- Implementasi interaksi pengguna.
+- Dokumentasi desain dan antarmuka.
+
+##### Yana — System Analyst & Quality Assurance Engineer
+
+**Fokus utama:** Analisis kebutuhan, pemodelan sistem, pengujian fungsional, pengendalian kualitas, dan dokumentasi proyek.
+
+Yana bertanggung jawab memastikan sistem yang dikembangkan sesuai dengan kebutuhan pengguna dan proses bisnis BKMM Jawa Barat. Peran ini dimulai dari identifikasi kebutuhan hingga pengujian sistem untuk memastikan setiap fitur berjalan sesuai dengan spesifikasi.
+
+| Bidang                  | Tanggung Jawab                                                              |
+| ----------------------- | --------------------------------------------------------------------------- |
+| System Analysis         | Menganalisis kebutuhan pengguna dan proses bisnis BKMM Jawa Barat.          |
+| Requirement Engineering | Menyusun kebutuhan fungsional dan nonfungsional sistem.                     |
+| System Modeling         | Membuat Use Case Diagram, Activity Diagram, dan dokumentasi alur sistem.    |
+| Quality Assurance       | Menyusun test case dan melakukan functional testing.                        |
+| Integration Testing     | Menguji kesesuaian interaksi antarkomponen sistem.                          |
+| Bug Reporting           | Mencatat, mengelompokkan, memprioritaskan, dan melaporkan kesalahan sistem. |
+| Project Management      | Mengelola timeline, milestone, pembagian progres, dan pemantauan pekerjaan. |
+| Documentation           | Menyusun dokumentasi sistem, panduan instalasi, dan user manual.            |
+| Git & Version Control   | Mengelola branch pribadi, commit, push, pull, dan Pull Request.             |
+
+**Hasil pekerjaan yang diharapkan:**
+
+- Dokumen kebutuhan sistem (Software Requirements Specification).
+- Use Case Diagram dan Activity Diagram.
+- Dokumentasi alur proses bisnis.
+- Test case dan test scenario.
+- Laporan hasil pengujian.
+- Dokumentasi bug dan evaluasi sistem.
+- Timeline dan laporan perkembangan proyek.
+- Panduan instalasi serta user manual.
+
+#### 3.4 Pembagian Kepemilikan dan Wewenang
+
+Untuk menghindari tumpang tindih tanggung jawab, setiap bidang memiliki penanggung jawab utama.
+
+| Komponen                    | Penanggung Jawab | Kolaborator |
+| --------------------------- | ---------------- | ----------- |
+| Arsitektur Sistem           | Kimi             | Oliv, Yana  |
+| Backend Development         | Kimi             | Yana        |
+| Database Management         | Kimi             | Yana        |
+| REST API Development        | Kimi             | Yana        |
+| API Integration             | Kimi             | Oliv        |
+| UI/UX Design                | Oliv             | Kimi        |
+| Frontend Development        | Oliv             | Kimi        |
+| Responsive Design           | Oliv             | Yana        |
+| System Analysis             | Yana             | Kimi, Oliv  |
+| Requirement Engineering     | Yana             | Kimi, Oliv  |
+| System Modeling             | Yana             | Kimi        |
+| Quality Assurance           | Yana             | Kimi, Oliv  |
+| Integration Testing         | Yana             | Kimi, Oliv  |
+| Git & Repository Management | Kimi             | Oliv, Yana  |
+| Project Management          | Yana             | Kimi, Oliv  |
+| Deployment                  | Kimi             | Oliv, Yana  |
+| Technical Documentation     | Kimi             | —           |
+| UI Documentation            | Oliv             | —           |
+| System Documentation        | Yana             | Kimi, Oliv  |
+
+**Catatan:** Penanggung jawab utama merupakan pihak yang memastikan pekerjaan selesai dan memenuhi standar. Kolaborator tetap dapat memberikan masukan, melakukan pemeriksaan, atau membantu penyelesaian pekerjaan.
+
+#### 3.5 Pembagian Tanggung Jawab Git dan Version Control
+
+Pengelolaan Git dan GitHub menjadi tanggung jawab bersama seluruh anggota tim. Meskipun Kimi memegang kendali utama repository, Oliv dan Yana tetap memiliki kewajiban untuk memahami serta menerapkan version control dalam pekerjaan masing-masing.
+
+**Kimi:**
+
+- Mengelola repository utama GitHub.
+- Menentukan struktur dan strategi branching.
+- Menjaga konsistensi branch `main`, `test`, `fix` dan `develop`.
+- Melakukan code review.
+- Mengelola Pull Request dan proses merge.
+- Menyelesaikan konflik integrasi kode.
+- Memastikan kualitas kode sebelum digabungkan ke branch utama.
+
+**Oliv:**
+
+- Menggunakan branch `test` dan `fix` untuk pengembangan frontend.
+- Melakukan commit secara terstruktur.
+- Melakukan push dan pull sesuai alur kerja.
+- Membuat Pull Request untuk perubahan frontend.
+- Memastikan perubahan tidak mengganggu komponen lainnya.
+
+**Yana:**
+
+- Menggunakan branch `test` dan `fix` untuk pekerjaan analisis dan dokumentasi.
+- Melakukan commit dan push terhadap perubahan dokumentasi.
+- Mengelola Pull Request.
+- Memantau progres pekerjaan melalui GitHub.
+- Membantu memastikan setiap pekerjaan terdokumentasi dan dapat ditelusuri.
+
+Seluruh anggota wajib mengikuti standar penamaan branch, format commit, dan prosedur Pull Request yang telah ditetapkan oleh Technical Lead.
+
+#### 3.6 Alur Kolaborasi Pengembangan Sistem
+
+Proses pengembangan LAREH dilakukan melalui tahapan yang saling berkaitan.
+
+1. **Analisis Kebutuhan:** Yana mengidentifikasi kebutuhan pengguna dan proses bisnis BKMM, kemudian mendiskusikannya bersama Kimi dan Oliv.
+2. **Perancangan Sistem:** Yana menyusun model dan alur sistem, Kimi merancang struktur teknis dan database, sedangkan Oliv merancang antarmuka.
+3. **Pengembangan Backend:** Kimi mengembangkan database, business logic, autentikasi, dan REST API.
+4. **Pengembangan Frontend:** Oliv mengimplementasikan desain menjadi halaman website dan komponen antarmuka.
+5. **Integrasi Sistem:** Kimi mengelola integrasi frontend dan backend dengan berkoordinasi bersama Oliv.
+6. **Pengujian Sistem:** Yana menguji fitur, alur penggunaan, dan integrasi sistem. Kimi dan Oliv bertanggung jawab memperbaiki bug sesuai bidang masing-masing.
+7. **Evaluasi dan Dokumentasi:** Yana menyusun laporan pengujian dan dokumentasi pengguna, Oliv memperbarui dokumentasi UI, sedangkan Kimi memperbarui dokumentasi teknis.
+8. **Deployment:** Kimi mengelola proses deployment dengan dukungan anggota lainnya.
+
+## 4. Installation & Setup
+
+### Prasyarat
 
 - Windows dengan PowerShell.
 - Python 3.12.
@@ -95,7 +292,7 @@ sesuai tahapan pengembangan.
 - Visual Studio Code (disarankan).
 - Browser modern.
 
-## Persiapan pertama kali
+### Persiapan Pertama Kali
 
 Jalankan dari folder root proyek:
 
@@ -112,7 +309,7 @@ Jika virtual environment `.venv` sudah ada, cukup aktifkan dan instal dependency
 python -m pip install -r backend\requirements.txt
 ```
 
-## Menjalankan server
+### Menjalankan Server
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -120,7 +317,7 @@ cd backend
 python manage.py runserver 8100
 ```
 
-Buka [http://127.0.0.1:8100/](http://127.0.0.1:8100/).
+Buka [http://127.0.0.1:8100/](http://127.0.0.1:8100/?utm_source=chatgpt.com).
 
 Untuk melihat scaffold frontend secara terpisah, dari folder root jalankan:
 
@@ -128,9 +325,9 @@ Untuk melihat scaffold frontend secara terpisah, dari folder root jalankan:
 python -m http.server 5500 --directory frontend
 ```
 
-Lalu buka [http://127.0.0.1:5500/](http://127.0.0.1:5500/).
+Lalu buka [http://127.0.0.1:5500/](http://127.0.0.1:5500/?utm_source=chatgpt.com).
 
-## Pemeriksaan konfigurasi
+### Pemeriksaan Konfigurasi
 
 ```powershell
 cd backend
@@ -143,7 +340,7 @@ Hasil yang diharapkan:
 System check identified no issues (0 silenced).
 ```
 
-## Migrasi database
+## 5. Database Migration
 
 Belum dijalankan. Urutan yang benar pada tahap berikutnya:
 
@@ -154,21 +351,21 @@ Belum dijalankan. Urutan yang benar pada tahap berikutnya:
 
 Jangan menjalankan `migrate` sebelum langkah 1–2 selesai.
 
-## Aplikasi Django
+## 6. Django Applications
 
-| Aplikasi | Tanggung jawab |
-|---|---|
-| `accounts` | User, profil pelanggan, role, autentikasi |
-| `services` | Kategori dan layanan |
-| `packages` | Paket bundle dan komposisi layanan |
-| `bookings` | Pemesanan, item pesanan, riwayat status |
-| `schedules` | Grup tari/musik, anggota, jadwal |
-| `inventory` | Kategori inventaris, barang, reservasi |
-| `payments` | Pembayaran DP dan bukti pembayaran |
-| `galleries` | Galeri kegiatan |
-| `reports` | Laporan operasional |
+| Aplikasi    | Tanggung Jawab                            |
+| ----------- | ----------------------------------------- |
+| `accounts`  | User, profil pelanggan, role, autentikasi |
+| `services`  | Kategori dan layanan                      |
+| `packages`  | Paket bundle dan komposisi layanan        |
+| `bookings`  | Pemesanan, item pesanan, riwayat status   |
+| `schedules` | Grup tari/musik, anggota, jadwal          |
+| `inventory` | Kategori inventaris, barang, reservasi    |
+| `payments`  | Pembayaran DP dan bukti pembayaran        |
+| `galleries` | Galeri kegiatan                           |
+| `reports`   | Laporan operasional                       |
 
-## Roadmap
+## 7. Roadmap
 
 Rencana tahapan lengkap ada di `progress.md`. Ringkasnya:
 
@@ -183,8 +380,139 @@ Rencana tahapan lengkap ada di `progress.md`. Ringkasnya:
 9. Reporting.
 10. Testing dan finalisasi.
 
-## Konvensi commit
+## 8. Git & Contribution Guidelines
 
-Gunakan tipe commit konvensional (`feat`, `fix`, `docs`, `style`, `refactor`,
-`test`, `chore`, `perf`, `build`, `ci`, `revert`). Daftar lengkapnya ada di
-`progress.md`.
+### Konvensi Commit
+
+Gunakan tipe commit konvensional (`feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`, `revert`). Daftar lengkapnya ada di `progress.md`.
+
+### Repository Branch
+
+| Branch    | Fungsi                             |
+| --------- | ---------------------------------- |
+| `main`    | Menyimpan versi stabil proyek      |
+| `develop` | Branch integrasi pengembangan      |
+| `fix`     | Menangani perbaikan bug            |
+| `test`    | Menangani pengujian dan eksperimen |
+
+### Ketentuan Kontribusi
+
+- Jangan melakukan perubahan langsung pada `main`.
+- Gunakan `develop` sebagai branch integrasi utama.
+- Perubahan dari `fix` dan `test` harus ditinjau sebelum digabungkan ke `develop`.
+- Perubahan yang sudah stabil dapat diajukan dari `develop` menuju `main`.
+- Hindari melakukan force push pada branch bersama.
+
+### Development Workflow
+
+Sebelum mulai bekerja:
+
+```bash
+git switch develop
+git pull origin develop
+```
+
+Jika mengerjakan perbaikan bug:
+
+```bash
+git switch fix
+git pull origin fix
+```
+
+Jika mengerjakan pengujian:
+
+```bash
+git switch test
+git pull origin test
+```
+
+Setelah melakukan perubahan:
+
+```bash
+git status
+git add .
+git commit -m "fix: correct booking validation"
+git push origin fix
+```
+
+Sesuaikan branch dan jenis commit dengan pekerjaan yang dilakukan.
+
+### Commit Convention
+
+Gunakan format Conventional Commits:
+
+```text
+<type>: <description>
+```
+
+| Type       | Penggunaan                                           |
+| ---------- | ---------------------------------------------------- |
+| `feat`     | Menambahkan fitur baru                               |
+| `fix`      | Memperbaiki bug                                      |
+| `docs`     | Mengubah dokumentasi                                 |
+| `style`    | Perubahan format atau tampilan tanpa mengubah logika |
+| `refactor` | Merapikan struktur kode                              |
+| `test`     | Menambahkan atau memperbaiki pengujian               |
+| `chore`    | Konfigurasi dan pemeliharaan proyek                  |
+
+Contoh:
+
+```bash
+git commit -m "feat: add costume rental feature"
+git commit -m "fix: resolve booking validation"
+git commit -m "docs: update project documentation"
+git commit -m "chore: update dependencies"
+```
+
+Gunakan deskripsi commit yang singkat, jelas, dan menggambarkan perubahan.
+
+### Pull Request Guidelines
+
+Setiap perubahan yang akan digabungkan ke branch lain harus melalui Pull Request.
+
+Ketentuan:
+
+1. Pastikan perubahan sudah diuji.
+2. Pastikan tidak terdapat konflik yang belum diselesaikan.
+3. Berikan judul Pull Request yang jelas.
+4. Jelaskan perubahan yang dilakukan.
+5. Sertakan informasi pengujian.
+6. Tunggu pemeriksaan anggota tim sebelum melakukan merge.
+
+Alur penggabungan:
+
+```text
+fix  ──────┐
+           ├──> develop ───> main
+test ──────┘
+```
+
+### Code Guidelines
+
+- Gunakan penamaan variabel dan fungsi yang deskriptif.
+- Ikuti konvensi penulisan Python dan Django.
+- Hindari duplikasi kode yang tidak diperlukan.
+- Jangan mengunggah file rahasia seperti `.env`.
+- Jangan mengunggah virtual environment.
+- Pastikan aplikasi dapat dijalankan sebelum mengajukan Pull Request.
+
+### Reporting Issues
+
+Jika menemukan bug atau memiliki usulan fitur:
+
+- Gunakan GitHub Issues.
+- Berikan judul yang spesifik.
+- Jelaskan masalah atau kebutuhan.
+- Sertakan langkah reproduksi jika melaporkan bug.
+
+## 9. Project Documentation
+
+Dokumentasi tambahan proyek:
+
+- `progress.md` — Perkembangan dan tahapan pengerjaan proyek.
+- `sistemflow.mmd` — Diagram alur sistem.
+- `backend/requirements.txt` — Dependency backend.
+
+**WEB-BKMM / LAREH**
+
+*Dikembangkan untuk mendukung layanan, manajemen kebudayaan, dan kolaborasi BKMM Jawa Barat.*

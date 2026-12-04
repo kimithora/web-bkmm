@@ -1,25 +1,85 @@
-# Progress web-bkmm
+# Changelog web-bkmm
 
-Tanggal: 30 November 2026, Kontributor: **Kimithora**
+Catatan riwayat perubahan proyek [web-bkmm](https://github.com/kimithora/web-bkmm) berdasarkan commit pada repository. Urutan ditulis dari aktivitas terbaru ke terlama.
 
-## Sudah dibuat
+---
 
-- Virtual environment `.venv` menggunakan Python 3.12.
-- Kerangka awal proyek Django: `backend/manage.py` dan konfigurasi di `backend/config/`.
-- Django terpasang (Django 6.1.3).
-- Membuat alur sistem.
-- Gitignore.
+## 5 Desember 2026 — Merge develop ke main
 
-## Baru dibuat hari ini
+Kontributor: **Kimithora**
 
-- `README.md` berisi cara menjalankan proyek pada port 8100.
-- `progress.md` untuk mencatat progress proyek.
-- `sistemflow.mmd` untuk alur sistem projek.
-- `.gitignore` yang berisi item yang bakal di ignore saat push ke repository.
+- `24a65e1` — Merge pull request #4 dari `kimithora/develop` ke `main`.
+- `f56a095` — Merge branch `main` ke `develop`.
+- Perubahan scaffolding backend dan frontend dari branch `develop` sudah masuk ke `main`.
 
+## 4 Desember 2026 — Scaffolding backend dan frontend
+
+Kontributor: **Kimithora**
+
+Commit utama: `845f56a` — feat: add backend and frontend setup and application setup.
+
+- `2e6e2ea` — Merge branch `develop`.
+
+### Backend
+
+- Memindahkan `manage.py` dan folder `config/` ke dalam `backend/` agar sesuai struktur proyek.
+- Membuat sembilan aplikasi Django di `backend/`: `accounts`, `services`, `packages`, `bookings`, `schedules`, `inventory`, `payments`, `galleries`, dan `reports`.
+- Menambahkan file pendukung pada setiap aplikasi: `serializers.py`, `urls.py`, `permissions.py`, dan `services.py` (masih berupa kerangka).
+- Mendaftarkan seluruh aplikasi lokal ke `INSTALLED_APPS` di `backend/config/settings.py`.
+- Mengganti aplikasi `akun` lama dengan `accounts` agar sesuai penamaan pada spesifikasi.
+- Menambahkan `backend/requirements.txt` (Django 6.1.3).
+
+### Frontend
+
+- Membuat `frontend/index.html` sebagai landing page dasar dengan Bootstrap 5.3.3 dan Bootstrap Icons.
+- Menambahkan `frontend/assets/css/style.css` dan `frontend/assets/js/main.js`.
+- Membuat folder `frontend/pages/auth`, `frontend/pages/customer`, `frontend/pages/admin`, `frontend/components`, `frontend/assets/images`, dan `frontend/assets/icons`.
+
+### Lainnya
+
+- Memperbarui `.gitignore` untuk `backend/media/` dan `backend/staticfiles/`.
+- Memperbarui `README.md` sesuai struktur dan cara menjalankan proyek yang baru.
+- Memperbarui `progress.md` dengan catatan scaffolding.
+
+### Hasil pengujian
+
+Perintah dijalankan dari folder `backend`:
+
+```powershell
+..\.venv\Scripts\python.exe manage.py check
+```
+
+Hasil: `System check identified no issues (0 silenced).`
+
+### Catatan penting
+
+- Migrasi database **belum dijalankan**.
+- Custom user model (`accounts.User`) belum dibuat. Jangan menjalankan `makemigrations`/`migrate` sebelum custom user model dan `AUTH_USER_MODEL` dikonfigurasi.
+- Seluruh aplikasi masih berupa kerangka; model, serializer, view, permission, dan business logic belum diisi.
+
+## 30 November 2026 — Dokumentasi dan aplikasi akun
+
+Kontributor: **Kimithora**
+
+- `d8c0a41` — feat: add akun Django app. Menambahkan aplikasi Django `akun` beserta `admin.py`, `apps.py`, `models.py`, `tests.py`, `views.py`, dan folder `migrations/` (aplikasi ini kemudian diganti dengan `accounts`).
+- `eac39c6` — docs: clarify Git workflow guide. Menambahkan `LICENSE`, `contributing.md`, dan `docs/step.md`; memindahkan `progress.md` menjadi `docs/changelog.md`.
+- `f6da088` — docs: add system flow diagram. Menambahkan `sistemflow.mmd` berisi alur sistem proyek.
+- `b571005` — docs: update project progress. Memperbarui `progress.md` dengan catatan alur sistem dan `.gitignore`.
+- `92a80c9` — chore: add gitignore for Django project. Menambahkan `.gitignore` untuk proyek Django (environment, database, media, dan file IDE/OS).
+- `cb6b74f` — chore: initialize Django project and add setup docs. Membuat kerangka awal proyek Django (`manage.py`, `config/settings.py`, `config/urls.py`, `config/asgi.py`, `config/wsgi.py`), `README.md`, dan `progress.md`.
+
+## 30 November 2026 — Kontribusi olpie-8
+
+Kontributor: **olpie-8**
+
+- `66c8bf1` — docs: update git account. Menambahkan catatan akun Git pada `progress.md`.
+
+---
 
 # Conventional Commit Types
-untuk melakukan commit pada repository [web-bkmm](https://github.com/kimithora/web-bkmm) kedepannya
+
+Untuk melakukan commit pada repository [web-bkmm](https://github.com/kimithora/web-bkmm) ke depannya:
+
 | Tipe | Fungsi |
 |---|---|
 | `feat` | Menambahkan fitur baru |
@@ -34,7 +94,4 @@ untuk melakukan commit pada repository [web-bkmm](https://github.com/kimithora/w
 | `ci` | Perubahan konfigurasi CI/CD |
 | `revert` | Membatalkan commit sebelumnya |
 
-tanggal : 30 November 2026, kontributor: **olpie-8**
-
-# yg udah dibuat
-- akun git
+> Catatan: commit otomatis dari agent host session (checkpoint/turn) tidak dicatat di changelog ini karena bukan perubahan proyek.
