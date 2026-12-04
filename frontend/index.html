@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WEB-BKMM — Sistem Informasi Pemesanan dan Manajemen Layanan BKMM.">
+  <title>BKMM — Layanan Kesenian dan Kebudayaan</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="index.html">
+        <i class="bi bi-music-note-beamed me-1"></i> BKMM
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+              aria-controls="mainNavbar" aria-expanded="false" aria-label="Buka navigasi">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link active" href="index.html">Beranda</a></li>
+          <li class="nav-item"><a class="nav-link" href="#layanan">Layanan</a></li>
+          <li class="nav-item"><a class="nav-link" href="#galeri">Galeri</a></li>
+          <li class="nav-item"><a class="nav-link" href="#kontak">Kontak</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="py-5 bg-light">
+      <div class="container py-4">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <span class="badge text-bg-warning mb-3">Sistem Informasi BKMM</span>
+            <h1 class="display-5 fw-bold mb-3">Layanan Kesenian dan Kebudayaan dalam Satu Platform</h1>
+            <p class="lead text-muted mb-4">
+              WEB-BKMM mempermudah pelanggan melihat katalog layanan, memesan jasa kesenian,
+              menyewa perlengkapan, dan memantau status pesanan secara daring.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="#layanan" class="btn btn-warning btn-lg">
+                <i class="bi bi-grid me-1"></i> Lihat Layanan
+              </a>
+              <a href="#kontak" class="btn btn-outline-dark btn-lg">
+                <i class="bi bi-chat-dots me-1"></i> Hubungi Kami
+              </a>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body p-4">
+                <h2 class="h5 mb-3">Status Pengembangan</h2>
+                <p class="text-muted mb-3">
+                  Tahap saat ini: <strong>Project Foundation</strong>. Struktur backend dan
+                  frontend sudah disiapkan; fitur akan ditambahkan secara bertahap.
+                </p>
+                <ul class="list-unstyled small mb-0">
+                  <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Struktur Django &amp; aplikasi</li>
+                  <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>SQLite3 &amp; konfigurasi dasar</li>
+                  <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Scaffold frontend Bootstrap 5</li>
+                  <li><i class="bi bi-hourglass-split text-warning me-2"></i>Autentikasi &amp; fitur berikutnya</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="layanan" class="py-5">
+      <div class="container">
+        <div class="text-center mb-4">
+          <h2 class="fw-bold">Katalog Layanan</h2>
+          <p class="text-muted">Konten katalog akan dimuat dari REST API pada tahap Services &amp; Packages.</p>
+        </div>
+        <div class="row g-4">
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+              <div class="card-body">
+                <i class="bi bi-person-arms-up fs-2 text-warning"></i>
+                <h3 class="h5 mt-3">Jasa Tari</h3>
+                <p class="text-muted small mb-0">Penampilan grup tari untuk berbagai acara.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+              <div class="card-body">
+                <i class="bi bi-music-note-list fs-2 text-warning"></i>
+                <h3 class="h5 mt-3">Musik Tradisional</h3>
+                <p class="text-muted small mb-0">Musik tradisional live untuk melengkapi acara.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+              <div class="card-body">
+                <i class="bi bi-bag-check fs-2 text-warning"></i>
+                <h3 class="h5 mt-3">Penyewaan Perlengkapan</h3>
+                <p class="text-muted small mb-0">Baju adat, aksesori, dan properti acara.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="galeri" class="py-5 bg-light">
+      <div class="container">
+        <div class="text-center mb-4">
+          <h2 class="fw-bold">Galeri Kegiatan</h2>
+          <p class="text-muted">Dokumentasi kegiatan BKMM akan ditampilkan di sini.</p>
+        </div>
+        <div class="row g-3">
+          <div class="col-6 col-md-3"><div class="ratio ratio-1x1 bg-secondary-subtle rounded"></div></div>
+          <div class="col-6 col-md-3"><div class="ratio ratio-1x1 bg-secondary-subtle rounded"></div></div>
+          <div class="col-6 col-md-3"><div class="ratio ratio-1x1 bg-secondary-subtle rounded"></div></div>
+          <div class="col-6 col-md-3"><div class="ratio ratio-1x1 bg-secondary-subtle rounded"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="kontak" class="py-4 bg-dark text-white">
+    <div class="container">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+          <h2 class="h6 mb-1">BKMM</h2>
+          <p class="small text-white-50 mb-0">Sistem Informasi Pemesanan dan Manajemen Layanan BKMM.</p>
+        </div>
+        <div class="col-md-6 text-md-end small text-white-50">
+          <span class="me-3"><i class="bi bi-envelope me-1"></i> info@bkmm.local</span>
+          <span><i class="bi bi-geo-alt me-1"></i> Lokasi BKMM</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

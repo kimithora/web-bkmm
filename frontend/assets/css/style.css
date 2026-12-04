@@ -1,0 +1,43 @@
+/* ==========================================================================
+   WEB-BKMM — Global stylesheet
+   Bootstrap 5 menjadi basis styling; file ini hanya berisi penyesuaian.
+   ========================================================================== */
+
+:root {
+  --bkmm-gold: #d9a441;
+  --bkmm-dark: #1f2937;
+  --bkmm-muted: #6b7280;
+}
+
+body {
+  color: var(--bkmm-dark);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.navbar-brand {
+  letter-spacing: 0.04em;
+}
+
+.card {
+  border-radius: 0.75rem;
+}
+
+.btn-warning {
+  --bs-btn-color: #1f2937;
+  --bs-btn-hover-color: #1f2937;
+}
+
+.section-title {
+  font-weight: 700;
+}
+
+/* Status badge pesanan — dipakai pada halaman customer/admin nanti. */
+.status-badge {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Utilitas tampilan tabel agar nyaman di layar kecil. */
+.table-responsive {
+  border-radius: 0.5rem;
+}
