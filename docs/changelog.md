@@ -3,6 +3,15 @@
 Catatan riwayat perubahan proyek [web-bkmm](https://github.com/kimithora/web-bkmm) berdasarkan commit pada repository. Urutan ditulis dari aktivitas terbaru ke terlama.
 
 ---
+## 6 Desember 2026 — Pembaruan lisensi dan diagram alur sistem
+
+Kontributor: **Kimithora**
+
+- Memperbarui [LICENSE](/c:/kuliah/Semester%203/Praktikum%20Pemrograman%201/web-bkmm/LICENSE) dengan ketentuan copyright, kepemilikan proyek, penggunaan organisasi, pembatasan penggunaan, serta disclaimer.
+- Memperbarui dokumentasi kondisi proyek saat ini, termasuk status scaffolding backend dan frontend.
+- Memastikan [sistemflow.mmd](/c:/kuliah/Semester%203/Praktikum%20Pemrograman%201/web-bkmm/sistemflow.mmd) tetap merefleksikan alur runtime Django, konfigurasi, database SQLite, dan route admin.
+- Dicatat bahwa `custom user model`, migrasi database, REST API, autentikasi, dan seluruh fitur domain belum diimplementasikan.
+
 
 ## 5 Desember 2026 — Merge develop ke main
 

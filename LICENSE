@@ -1,29 +1,70 @@
-COPYRIGHT NOTICE
-WEB-BKMM PROJECT
-Copyright (c) 2026 WEB-BKMM Development Team and respective contributors.
+# COPYRIGHT NOTICE
+## WEB-BKMM — LAREH PROJECT
 
-All Rights Reserved.
+**Copyright © 2026 WEB-BKMM Development Team and respective contributors.**
 
-## Ownership and Usage
+**All Rights Reserved.**
 
-WEB-BKMM is an academic and organizational information system project developed by a team of student developers in collaboration with Paguyuban Mahasiswa Minang Jawa Barat (BKMM).
+### 1. Project Ownership and Purpose
 
-The project is intended to support the organization's administrative and operational activities.
+WEB-BKMM, also known as LAREH, is an academic and organizational information system developed by a team of student developers for the **Badan Kesatuan Mahasiswa Minang Jawa Barat (BKMM Jabar)**.
 
-## Copyright Ownership
+The system is designed to support the organization's administrative, operational, cultural, and service management activities.
 
-1. The copyright of original source code and individual contributions remains with their respective authors or copyright holders, subject to applicable agreements.
-2. BKMM is granted the right to use and manage the WEB-BKMM system for its organizational purposes, subject to the agreed terms.
-3. Ownership of third-party libraries, frameworks, assets, and other external materials remains with their respective copyright holders.
+This project includes original source code, software architecture, technical documentation, and other original materials created by the development team and its contributors.
 
-## Usage Restrictions
+### 2. Copyright Ownership
 
-No third party may reproduce, redistribute, modify, sublicense, or commercially exploit the project or its source code without prior written permission from the relevant copyright holders.
+1. Copyright in original source code, documentation, designs, and other original contributions remains with their respective authors or lawful copyright holders, unless otherwise agreed in a separate written agreement.
+2. Each contributor retains the rights to their original work, subject to applicable agreements and applicable copyright laws.
+3. The use, transfer, assignment, or licensing of project-related intellectual property must be based on the consent of the relevant copyright holders and any applicable written agreements.
+4. Third-party libraries, frameworks, software components, fonts, images, icons, and other external materials remain the property of their respective owners and are governed by their own licenses and terms of use.
 
-## Future Development
+### 3. Organizational Usage Rights
 
-Any further development, modification, transfer of ownership, or commercial use must be conducted in accordance with an agreement between the relevant copyright holders and BKMM.
+BKMM Jabar may use the WEB-BKMM/LAREH system for its internal organizational, administrative, and operational purposes, subject to the terms of a separate agreement with the relevant copyright holders.
 
-## Disclaimer
+Unless expressly authorized in writing, such usage permission does not automatically grant the right to:
 
-This project is developed as part of an academic initiative. This notice does not replace a formal written agreement between the development team and BKMM regarding intellectual property ownership and usage rights.
+- Transfer or assign copyright ownership.
+- Redistribute or commercially license the source code.
+- Sublicense the software to third parties.
+- Claim authorship or ownership of contributions made by individual developers.
+- Grant further permissions to third parties beyond the agreed scope.
+
+Any additional rights, including modification, redistribution, maintenance, and transfer of ownership, must be explicitly established in a written agreement.
+
+### 4. Restrictions on Unauthorized Use
+
+Unless permitted by applicable law or expressly authorized in writing by the relevant copyright holders, no third party may:
+
+1. Copy or reproduce the original source code or protected project materials.
+2. Redistribute, publish, or sublicense the original project or its protected components.
+3. Modify, adapt, or create derivative works from protected project materials.
+4. Use the project or its original materials for commercial purposes.
+5. Remove or alter copyright notices and ownership attributions.
+
+These restrictions apply only to materials for which the relevant copyright holders have the legal authority to grant or restrict such permissions. Third-party components remain subject to their respective licenses.
+
+### 5. Future Development and Intellectual Property
+
+Any future development, modification, maintenance, commercial exploitation, licensing, or transfer of ownership involving the project must be conducted in accordance with applicable laws and a written agreement between the relevant copyright holders and BKMM Jabar.
+
+Contributions made by future developers must have clearly defined ownership and usage rights.
+
+### 6. Disclaimer and Legal Notice
+
+This project is developed as part of an academic and organizational initiative.
+
+This copyright notice serves as a declaration of the intended copyright and usage restrictions for the project materials. It does not independently establish ownership, transfer intellectual property rights, or replace a formal written agreement between the development team, individual contributors, and BKMM Jabar.
+
+Nothing in this notice overrides applicable copyright laws or the licensing terms of third-party materials.
+
+For questions regarding copyright, licensing, permissions, or authorized use, the relevant copyright holders should be contacted.
+
+---
+
+**WEB-BKMM Development Team**  
+**LAREH — Sakali Aie Gadang, Sakali Tapian Baraliah.**
+
+Copyright © 2026. All Rights Reserved.
