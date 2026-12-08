@@ -17,6 +17,31 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv(path):
+    """Muat ``KEY=VALUE`` dari file .env tanpa menimpa environment yang sudah ada."""
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key = key.strip()
+        if key.startswith('export '):
+            key = key[7:].strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+# Konfigurasi lokal (termasuk SMTP email) dibaca dari backend/.env atau .env di root repo.
+# File .env tidak di-commit (lihat .gitignore); contohnya di backend/.env.example.
+_load_dotenv(BASE_DIR / '.env')
+_load_dotenv(BASE_DIR.parent / '.env')
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
@@ -159,6 +184,11 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    # Rate limiting OTP (per IP). Ketatkan di production via environment.
+    'DEFAULT_THROTTLE_RATES': {
+        'otp_request': os.environ.get('DJANGO_OTP_REQUEST_THROTTLE', '60/hour'),
+        'otp_verify': os.environ.get('DJANGO_OTP_VERIFY_THROTTLE', '120/hour'),
+    },
 }
 
 # CORS — frontend statis di-open (Live Server/VS Code) saat pengembangan
@@ -171,7 +201,23 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
-# Email (development: tampil di console)
+# Email — semua kredensial lewat environment (jangan commit password SMTP).
+# Default development: tampil di console. Production contoh:
+#   DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+#   DJANGO_EMAIL_HOST=smtp.example.com DJANGO_EMAIL_PORT=587
+#   DJANGO_EMAIL_HOST_USER=... DJANGO_EMAIL_HOST_PASSWORD=...
+#   DJANGO_EMAIL_USE_TLS=True DJANGO_DEFAULT_FROM_EMAIL="BKMM <no-reply@...>"
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_BACKEND = os.environ.get(
+    'DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'
+)
+EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', '25'))
+EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', 'False').lower() in ('true', '1', 'yes')
+EMAIL_USE_SSL = os.environ.get('DJANGO_EMAIL_USE_SSL', 'False').lower() in ('true', '1', 'yes')
+EMAIL_TIMEOUT = int(os.environ.get('DJANGO_EMAIL_TIMEOUT', '10'))
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'webmaster@localhost')
+SERVER_EMAIL = os.environ.get('DJANGO_SERVER_EMAIL', DEFAULT_FROM_EMAIL)

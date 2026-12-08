@@ -61,7 +61,13 @@ def _validate_pic_campus(role, campus_name, attrs):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    """Registrasi publik: hanya boleh memilih role client / pic_kampus."""
+    """Registrasi publik: hanya boleh memilih role client / pic_kampus.
+
+    Akun hasil registrasi publik berstatus nonaktif sampai OTP terverifikasi
+    (``activate_immediately`` hanya untuk pembuatan akun oleh superadmin).
+    """
+
+    activate_immediately = False
 
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     role = serializers.ChoiceField(
@@ -92,11 +98,15 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         profile_data = {f: validated_data.pop(f) for f in PROFILE_FIELDS if f in validated_data}
+        if not self.activate_immediately:
+            validated_data["is_active"] = False
         return create_user_account(profile_data=profile_data, **validated_data)
 
 
 class AdminUserCreateSerializer(RegisterSerializer):
-    """Pembuatan user oleh superadmin: semua role boleh dipilih."""
+    """Pembuatan user oleh superadmin: semua role boleh dipilih; akun langsung aktif."""
+
+    activate_immediately = True
 
     role = serializers.ChoiceField(choices=Role.choices, required=False, default=Role.CLIENT)
 
@@ -149,6 +159,41 @@ class AdminUserUpdateSerializer(UpdateMeSerializer):
             raise serializers.ValidationError({"role": "Anda tidak dapat mengubah role akun sendiri."})
         campus = attrs.get("campus_name", getattr(self.instance.profile, "campus_name", ""))
         return _validate_pic_campus(role, campus, attrs)
+
+
+def _otp_code_field():
+    return serializers.RegexField(
+        regex=r"^\d{6}$",
+        max_length=6,
+        trim_whitespace=True,
+        error_messages={"invalid": "Kode OTP harus berupa 6 digit angka."},
+    )
+
+
+class EmailRequestSerializer(serializers.Serializer):
+    """Body untuk permintaan/kirim-ulang OTP berdasarkan email."""
+
+    email = serializers.EmailField()
+
+
+class VerifyRegistrationSerializer(serializers.Serializer):
+    username_or_email = serializers.CharField()
+    otp = _otp_code_field()
+
+
+class VerifyEmailOTPSerializer(serializers.Serializer):
+    """Verifikasi OTP reset password berdasarkan email."""
+
+    email = serializers.EmailField()
+    otp = _otp_code_field()
+
+
+class ConfirmPasswordResetSerializer(serializers.Serializer):
+    reset_token = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate_new_password(self, value):
+        return _validate_password_strength(value)
 
 
 class LoginSerializer(serializers.Serializer):

@@ -3,6 +3,16 @@
 Catatan riwayat perubahan proyek [web-bkmm](https://github.com/kimithora/web-bkmm) berdasarkan commit pada repository. Urutan ditulis dari aktivitas terbaru ke terlama.
 
 ---
+## 8 Desember 2026 — Autentikasi OTP email (registrasi & lupa password)
+
+Kontributor: **Kimi**
+
+- Registrasi publik kini membuat akun **nonaktif** dan mengirim OTP email 6 digit (berlaku 5 menit, maks. 5 percobaan, sekali pakai, cooldown kirim ulang 60 detik, tersimpan sebagai digest HMAC-SHA256); verifikasi via `POST /api/auth/verify-registration/`. Login tetap memakai password; akun buatan superadmin tetap langsung aktif.
+- Lupa password melalui OTP: `POST /api/auth/forgot-password/` (respons generik anti-enumeration) → `POST /api/auth/verify-password-reset-otp/` (mengembalikan token reset sekali pakai 10 menit) → `POST /api/auth/confirm-password-reset/`; semua token login lama dicabut setelah reset. Ganti password tetap wajib password lama yang benar.
+- Model baru `EmailOTPChallenge` dan `SecurityAuditLog` (migration `accounts.0002`), throttle khusus OTP, dan konfigurasi SMTP melalui environment variables (`DJANGO_EMAIL_*`).
+- Pengiriman OTP ke inbox asli: loader `.env` di settings (tanpa dependency baru), template `backend/.env.example` (Gmail SMTP/App Password), dan command `python manage.py send_test_email <email>` untuk memverifikasi konfigurasi SMTP.
+- Pengujian: 9 test OTP baru (`backend/accounts/test_otp.py`); total 29 test lolos.
+
 ## 8 Desember 2026 — Backend: autentikasi, role, dan API seluruh aplikasi
 
 Kontributor: **Kimi**

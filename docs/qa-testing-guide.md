@@ -54,19 +54,20 @@ python manage.py showmigrations accounts services packages bookings schedules in
 
 ---
 
-## 2. Test Otomatis yang Sudah Ada (20 test, harus selalu lolos)
+## 2. Test Otomatis yang Sudah Ada (29 test, harus selalu lolos)
 
 Jalankan dari folder `backend` (penting: discovery test bekerja dari sini):
 
 ```powershell
 cd backend
 ..\.venv\Scripts\python.exe manage.py test -v 2
-# Hasil diharapkan: Ran 20 tests ... OK
+# Hasil diharapkan: Ran 29 tests ... OK
 ```
 
 | File | Isi pengujian |
 |---|---|
 | `backend/accounts/tests.py` | Sinkronisasi flag role (`is_staff`/`is_superuser`), register client, PIC tanpa kampus ditolak, register sebagai admin ditolak, login via email + `/me`, logout menghapus token, superadmin membuat admin BKMM, admin BKMM tidak bisa membuat user & tidak melihat superadmin, client ditolak dari `/users/`, ganti password |
+| `backend/accounts/test_otp.py` | Registrasi OTP: akun nonaktif + digest tersimpan (bukan plaintext), login sebelum verifikasi ditolak, salah→benar→replay ditolak, kunci setelah 5× salah, kedaluwarsa, cooldown resend 60 detik. Reset password: anti-enumeration, token reset sekali pakai, token login lama dicabut, audit log tercatat |
 | `backend/bookings/tests.py` | Client membuat booking (kode `BK-…` & total otomatis), booking orang lain tidak terlihat, admin mengubah status + riwayat, transisi tidak sah ditolak, client tidak bisa mengubah status, item booking harus tepat satu sumber |
 | `backend/payments/tests.py` | Client membuat pembayaran `pending`, client tidak bisa verifikasi, admin memverifikasi, verifikasi ganda ditolak |
 | `backend/services/tests.py` | Publik hanya melihat layanan aktif, client tidak bisa menulis katalog |
@@ -78,13 +79,13 @@ cd backend
 - [ ] `manage.py check` → *no issues*
 - [ ] `showmigrations` semua `[X]`
 - [ ] `seed_demo_users` berhasil (4 akun)
-- [ ] Test otomatis 20/20 lolos pada commit yang diuji (catat hash commit di laporan)
+- [ ] Test otomatis 29/29 lolos pada commit yang diuji (catat hash commit di laporan)
 
 ### Exit criteria (fitur dinyatakan selesai uji bila minimal)
 
 - [ ] Semua kasus **P1** (auth, role/RBAC, booking, pembayaran) berstatus *Pass*, atau bugnya sudah tercatat & diterima tim
 - [ ] Tidak ada bug *Critical/High* terbuka
-- [ ] Test otomatis tetap 20/20 lolos (tidak ada regresi)
+- [ ] Test otomatis tetap 29/29 lolos (tidak ada regresi)
 - [ ] Catatan hasil uji diisi di §7 (atau issue/laporan terpisah yang tertaut)
 
 ---
@@ -118,7 +119,7 @@ Format: **ID — skenario → langkah ringkas → hasil diharapkan**. Prioritas:
 
 | ID | Pri | Skenario & langkah | Hasil diharapkan |
 |---|---|---|---|
-| TC-AUTH-01 | P1 | Register sebagai client (POST `/register/`, isi lengkap) | 201; profil terisi (phone dsb.); langsung bisa login |
+| TC-AUTH-01 | P1 | Register sebagai client (POST `/register/`, isi lengkap) | 201; profil terisi (phone dsb.); akun **nonaktif** dan email OTP terkirim; belum bisa login |
 | TC-AUTH-02 | P1 | Register sebagai `pic_kampus` **tanpa** `campus_name` | 400 dengan pesan wajib nama kampus; akun tidak tercipta |
 | TC-AUTH-03 | P1 | Register dengan `"role": "admin_bkmm"` / `"superadmin"` | 400; tidak ada jalur publik menjadi staf |
 | TC-AUTH-04 | P1 | Register dengan email yang sudah dipakai (termasuk beda kapital) | 400 pesan email sudah digunakan |
@@ -132,6 +133,16 @@ Format: **ID — skenario → langkah ringkas → hasil diharapkan**. Prioritas:
 | TC-AUTH-12 | P1 | Ganti password (benar) → login token lama & password lama | Token lama 401; password lama gagal login; password baru berhasil |
 | TC-AUTH-13 | P2 | Ganti password dengan password saat ini salah / password baru = lama | 400, password tidak berubah |
 | TC-AUTH-14 | P2 | Profil PIC: kosongkan `campus_name` lewat `PATCH /me/` | 400 wajib nama kampus |
+| TC-OTP-01 | P1 | Verifikasi registrasi dengan OTP benar (dari email) | 200; akun aktif dan bisa login; OTP tidak bisa dipakai ulang (replay → 400) |
+| TC-OTP-02 | P1 | Verifikasi dengan OTP salah 5×, lalu OTP yang benar | Percobaan ke-5 mengunci OTP; kode benar sesudahnya tetap 400 |
+| TC-OTP-03 | P1 | Verifikasi setelah OTP kedaluwarsa (>5 menit / atur `expires_at` di DB) | 400 generik |
+| TC-OTP-04 | P1 | Kirim ulang OTP registrasi dalam 60 detik; lalu setelah cooldown | Pertama 429; setelah cooldown 200 dan OTP lama tidak berlaku, OTP baru berlaku |
+| TC-OTP-05 | P1 | Cek tabel `EmailOTPChallenge` di Django admin/DB | Hanya digest 64 karakter yang tersimpan; kode asli tidak ada di DB/log |
+| TC-OTP-06 | P1 | Lupa password untuk email **tidak terdaftar** | 200 dengan pesan generik yang sama seperti email terdaftar; tidak ada email keluar |
+| TC-OTP-07 | P1 | Alur penuh lupa password: forgot → verify OTP → confirm password baru | Token reset sekali pakai; sesudah reset semua token login lama dicabut; password lama gagal login, yang baru berhasil |
+| TC-OTP-08 | P1 | Confirm reset dengan password lemah, lalu ulangi dengan password kuat (token sama) | Lemah → 400 dan token belum hangus; kuat → 200 |
+| TC-OTP-09 | P2 | Replay `reset_token` setelah berhasil dipakai; token kedaluwarsa (>10 menit) | 400 untuk keduanya |
+| TC-OTP-10 | P2 | Cek Django admin → Security audit log | Kejadian OTP diminta/gagal/berhasil & reset tercatat dengan IP dan waktu |
 
 ### 4.2 Manajemen user (staf) — `/api/auth/users/`
 
@@ -245,7 +256,7 @@ Hal-hal berikut **memang belum/baru disengaja dibatasi** pada tahap ini — uji 
 
 | # | Topik | Kondisi sekarang | Pertanyaan keputusan |
 |---|---|---|---|
-| G-1 | Reset password via email | Belum ada; hanya ganti password saat sudah login | Masuk scope rilis ini? (butuh SMTP) |
+| G-1 | Reset password via email | **Sudah diimplementasikan** lewat OTP (lihat TC-OTP-06 s.d. 10); email development memakai console backend | Siapkan SMTP production (`DJANGO_EMAIL_*`) sebelum rilis |
 | G-2 | Login sosial (Google OAuth, disebut di README awal) | Belum diimplementasikan | Tetap direncanakan atau ditunda? |
 | G-3 | Token tidak kedaluwarsa | Token DRF berlaku sampai logout/ganti password | Dapat diterima untuk tugas ini? |
 | G-4 | Edit/hapus booking oleh pemilik | Pemilik bisa PATCH/DELETE bookingnya, termasuk yang sudah confirmed | Diizinkan atau perlu dibatasi per status? |
@@ -284,7 +295,7 @@ ID kasus terkait: TC-…
 ### 7.3 Checklist regresi ringkas (setiap ada perubahan backend)
 
 - [ ] `manage.py check` bersih + `showmigrations` semua `[X]` (migrasi baru diterapkan bila ada)
-- [ ] 20 test otomatis lolos (`cd backend` → `python manage.py test`)
+- [ ] 29 test otomatis lolos (`cd backend` → `python manage.py test`)
 - [ ] Ulangi kasus P1 pada §4.1–4.5 (auth, RBAC user, booking, pembayaran)
 - [ ] Smoke endpoint utama tanpa token (401) dan dengan token tiap role
 

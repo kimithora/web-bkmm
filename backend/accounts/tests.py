@@ -49,8 +49,10 @@ class AuthFlowTests(APITestCase):
             format="json",
         )
         self.assertEqual(resp.status_code, 201)
-        self.assertEqual(resp.data["role"], "client")
-        self.assertEqual(resp.data["profile"]["phone"], "0812")
+        self.assertEqual(resp.data["user"]["role"], "client")
+        self.assertEqual(resp.data["user"]["profile"]["phone"], "0812")
+        # Akun registrasi publik belum aktif sampai OTP diverifikasi (lihat test_otp.py).
+        self.assertFalse(resp.data["user"]["is_active"])
 
     def test_register_pic_tanpa_kampus_ditolak(self):
         resp = self.client.post(

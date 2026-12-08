@@ -31,7 +31,7 @@ Sudah diimplementasikan (backend):
 - Custom user model `accounts.User` dengan empat role: `superadmin`, `admin_bkmm`, `client`, dan `pic_kampus` (profil satu-satu `UserProfile` dibuat otomatis untuk semua role).
 - Autentikasi berbasis token DRF: registrasi publik (hanya `client`/`pic_kampus`), login dengan username atau email, logout, profil (`/me`), ganti password, dan manajemen user khusus staf.
 - Migrasi awal kesembilan aplikasi sudah dibuat dan dijalankan (`makemigrations` + `migrate`); database lokal terisi akun demo lewat `python manage.py seed_demo_users` (khusus development).
-- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 20 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
+- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 29 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
 
 Frontend masih berupa halaman dasar `index.html`; integrasi halaman frontend ke API backend adalah tahap berikutnya.
 
@@ -56,14 +56,24 @@ Login memakai token DRF: kirim header `Authorization: Token <token>` pada reques
 
 | Endpoint | Akses | Keterangan |
 | --- | --- | --- |
-| `POST /api/auth/register/` | Publik | Role hanya `client` / `pic_kampus` (PIC wajib mengisi `campus_name`) |
-| `POST /api/auth/login/` | Publik | Body `{username_or_email, password}` → mengembalikan `{token, user}` |
+| `POST /api/auth/register/` | Publik | Role hanya `client` / `pic_kampus` (PIC wajib mengisi `campus_name`); akun dibuat **nonaktif**, OTP verifikasi dikirim ke email |
+| `POST /api/auth/verify-registration/` | Publik | Body `{username_or_email, otp}` → memverifikasi OTP dan mengaktifkan akun |
+| `POST /api/auth/resend-registration-otp/` | Publik | Body `{email}` → kirim ulang OTP registrasi (cooldown 60 detik) |
+| `POST /api/auth/forgot-password/` | Publik | Body `{email}` → OTP reset password dikirim; respons selalu generik (anti-enumeration) |
+| `POST /api/auth/verify-password-reset-otp/` | Publik | Body `{email, otp}` → mengembalikan `reset_token` sekali pakai (berlaku 10 menit) |
+| `POST /api/auth/confirm-password-reset/` | Publik | Body `{reset_token, new_password}` → password baru berlaku, semua token lama dicabut |
+| `POST /api/auth/resend-password-reset-otp/` | Publik | Body `{email}` → kirim ulang OTP reset (cooldown 60 detik) |
+| `POST /api/auth/login/` | Publik | Body `{username_or_email, password}` → mengembalikan `{token, user}` (tanpa OTP) |
 | `POST /api/auth/logout/` | Semua user login | Menghapus token aktif |
 | `GET/PATCH /api/auth/me/` | Semua user login | Melihat/mengubah profil sendiri (role tidak dapat diubah) |
 | `POST /api/auth/change-password/` | Semua user login | Setelah berhasil, semua token dicabut (login ulang) |
 | `GET/POST/PATCH/DELETE /api/auth/users/` | Superadmin & admin BKMM | Admin BKMM hanya mengelola `client`/`pic_kampus`; pembuatan user baru khusus superadmin |
 
 Role menentukan flag Django: `superadmin` menjadi `is_superuser` + `is_staff`, `admin_bkmm` menjadi `is_staff`, sedangkan `client` dan `pic_kampus` keduanya `False`. Akun `superadmin`/`admin_bkmm` tidak dapat dibuat lewat registrasi publik.
+
+**Alur OTP email:** OTP numerik 6 digit berlaku 5 menit, maksimal 5 percobaan salah, sekali pakai, dan hanya disimpan sebagai digest HMAC-SHA256 (bukan plaintext). Register wajib OTP → login tetap memakai password → lupa password wajib OTP → ganti password wajib memasukkan password lama yang benar. Aktivitas keamanan tercatat di `SecurityAuditLog` (Django admin).
+
+**Konfigurasi email agar OTP masuk ke inbox asli:** salin `backend/.env.example` menjadi `backend/.env` (file `.env` di-gitignore, jangan di-commit) dan isi kredensial SMTP-nya. Cara termudah memakai Gmail SMTP: aktifkan 2-Step Verification, buat **App Password** (16 karakter, bukan password akun biasa), lalu isi `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, dan `DJANGO_DEFAULT_FROM_EMAIL` (samakan dengan Gmail pengirim) di `backend/.env`, restart server, dan verifikasi dengan `python manage.py send_test_email email@tujuan`. Tanpa kredensial SMTP, email development hanya tampil di console server. Semua variabel email dapat pula di-set langsung di environment (`DJANGO_EMAIL_*`).
 
 ## 2. Project Structure
 
