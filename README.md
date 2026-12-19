@@ -31,7 +31,7 @@ Sudah diimplementasikan (backend):
 - Custom user model `accounts.User` dengan empat role: `superadmin`, `admin_bkmm`, `client`, dan `pic_kampus` (profil satu-satu `UserProfile` dibuat otomatis untuk semua role).
 - Autentikasi berbasis token DRF: registrasi publik (hanya `client`/`pic_kampus`), login dengan username atau email, logout, profil (`/me`), ganti password, dan manajemen user khusus staf.
 - Migrasi awal kesembilan aplikasi sudah dibuat dan dijalankan (`makemigrations` + `migrate`); database lokal terisi akun demo lewat `python manage.py seed_demo_users` (khusus development).
-- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 29 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
+- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 31 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
 
 Frontend masih berupa halaman dasar `index.html`; integrasi halaman frontend ke API backend adalah tahap berikutnya.
 
@@ -527,6 +527,7 @@ Jika menemukan bug atau memiliki usulan fitur:
 Dokumentasi tambahan proyek:
 
 - `progress.md` — Perkembangan dan tahapan pengerjaan proyek.
+- `docs/rekomendasi-model-ai.md` — Katalog model ML/DL/NLP beserta tier, spesifikasi Tier S, arsitektur integrasi, dan roadmap.
 - `docs/qa-testing-guide.md` — Panduan pengujian QA (kasus uji manual, matriks role, dan template laporan bug).
 - `sistemflow.mmd` — Diagram alur sistem.
 - `backend/requirements.txt` — Dependency backend.

@@ -54,14 +54,14 @@ python manage.py showmigrations accounts services packages bookings schedules in
 
 ---
 
-## 2. Test Otomatis yang Sudah Ada (29 test, harus selalu lolos)
+## 2. Test Otomatis yang Sudah Ada (31 test, harus selalu lolos)
 
 Jalankan dari folder `backend` (penting: discovery test bekerja dari sini):
 
 ```powershell
 cd backend
 ..\.venv\Scripts\python.exe manage.py test -v 2
-# Hasil diharapkan: Ran 29 tests ... OK
+# Hasil diharapkan: Ran 31 tests ... OK
 ```
 
 | File | Isi pengujian |
@@ -79,13 +79,13 @@ cd backend
 - [ ] `manage.py check` → *no issues*
 - [ ] `showmigrations` semua `[X]`
 - [ ] `seed_demo_users` berhasil (4 akun)
-- [ ] Test otomatis 29/29 lolos pada commit yang diuji (catat hash commit di laporan)
+- [ ] Test otomatis 31/31 lolos pada commit yang diuji (catat hash commit di laporan)
 
 ### Exit criteria (fitur dinyatakan selesai uji bila minimal)
 
 - [ ] Semua kasus **P1** (auth, role/RBAC, booking, pembayaran) berstatus *Pass*, atau bugnya sudah tercatat & diterima tim
 - [ ] Tidak ada bug *Critical/High* terbuka
-- [ ] Test otomatis tetap 29/29 lolos (tidak ada regresi)
+- [ ] Test otomatis tetap 31/31 lolos (tidak ada regresi)
 - [ ] Catatan hasil uji diisi di §7 (atau issue/laporan terpisah yang tertaut)
 
 ---
@@ -295,7 +295,7 @@ ID kasus terkait: TC-…
 ### 7.3 Checklist regresi ringkas (setiap ada perubahan backend)
 
 - [ ] `manage.py check` bersih + `showmigrations` semua `[X]` (migrasi baru diterapkan bila ada)
-- [ ] 29 test otomatis lolos (`cd backend` → `python manage.py test`)
+- [ ] 31 test otomatis lolos (`cd backend` → `python manage.py test`)
 - [ ] Ulangi kasus P1 pada §4.1–4.5 (auth, RBAC user, booking, pembayaran)
 - [ ] Smoke endpoint utama tanpa token (401) dan dengan token tiap role
 
