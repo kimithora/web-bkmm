@@ -1,1 +1,36 @@
-"""Business logic untuk aplikasi bookings."""
+"""Business logic booking: total harga dan perubahan status."""
+
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Sum
+
+from .models import BookingStatus, BookingStatusHistory, STATUS_TRANSITIONS
+
+
+def recalculate_total(booking):
+    total = booking.items.aggregate(total=Sum("subtotal"))["total"] or Decimal("0")
+    if booking.total_price != total:
+        booking.total_price = total
+        booking.save(update_fields=["total_price", "updated_at"])
+    return total
+
+
+@transaction.atomic
+def change_booking_status(booking, new_status, changed_by=None, note=""):
+    """Ubah status booking sesuai STATUS_TRANSITIONS + catat riwayat.
+
+    Melempar ValueError bila transisi tidak sah.
+    """
+    new_status = BookingStatus(new_status)
+    allowed = STATUS_TRANSITIONS.get(BookingStatus(booking.status), set())
+    if new_status not in allowed:
+        current = BookingStatus(booking.status).label
+        raise ValueError(
+            f"Booking berstatus '{current}' tidak dapat diubah ke '{new_status.label}'."
+        )
+    booking.status = new_status
+    booking.save(update_fields=["status", "updated_at"])
+    return BookingStatusHistory.objects.create(
+        booking=booking, changed_by=changed_by, status=new_status, note=note
+    )

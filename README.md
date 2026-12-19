@@ -22,25 +22,20 @@ Proyek ini memisahkan backend Django (REST API) dan frontend statis (HTML, CSS, 
 
 ### Status Proyek
 
-Saat ini berada pada **Tahap 1 — Project Foundation (Scaffolding)**.
+Saat ini berada pada **Tahap 2 — Backend & Autentikasi**.
 
-Sudah disiapkan:
+Sudah diimplementasikan (backend):
 
-- Proyek Django di `backend/` dengan konfigurasi `config/`.
-- Sembilan aplikasi Django: `accounts`, `services`, `packages`, `bookings`, `schedules`, `inventory`, `payments`, `galleries`, dan `reports`.
-- Struktur frontend di `frontend/` beserta halaman dasar `index.html`.
-- Database SQLite3 dikonfigurasi melalui Django ORM.
-- Pemeriksaan konfigurasi Django berhasil (`manage.py check`).
+- Proyek Django di `backend/` dengan konfigurasi `config/`, Django REST Framework, dan CORS.
+- Sembilan aplikasi Django lengkap dengan model, serializer, viewset API, permission, dan registrasi Django admin: `accounts`, `services`, `packages`, `bookings`, `schedules`, `inventory`, `payments`, `galleries`, dan `reports`.
+- Custom user model `accounts.User` dengan empat role: `superadmin`, `admin_bkmm`, `client`, dan `pic_kampus` (profil satu-satu `UserProfile` dibuat otomatis untuk semua role).
+- Autentikasi berbasis token DRF: registrasi publik (hanya `client`/`pic_kampus`), login dengan username atau email, logout, profil (`/me`), ganti password, dan manajemen user khusus staf.
+- Migrasi awal kesembilan aplikasi sudah dibuat dan dijalankan (`makemigrations` + `migrate`); database lokal terisi akun demo lewat `python manage.py seed_demo_users` (khusus development).
+- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 31 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
 
-Belum diimplementasikan:
+Frontend masih berupa halaman dasar `index.html`; integrasi halaman frontend ke API backend adalah tahap berikutnya.
 
-- Custom user model dan autentikasi.
-- Django REST Framework dan endpoint API.
-- Model, serializer, view, dan business logic setiap aplikasi.
-- Migrasi database dan data awal.
-- Fitur katalog, booking, pembayaran, jadwal, inventaris, dan laporan.
-
-> **Penting:** Migrasi database belum dijalankan. Custom user model (`accounts.User`) harus dibuat sebelum `makemigrations`/`migrate` pertama. Jika `migrate` dijalankan sekarang, Django akan membuat tabel `auth_user` bawaan yang nantinya menyulitkan penggantian user model.
+> **Penting:** Akun demo hasil `seed_demo_users` hanya untuk development lokal. Untuk production, buat akun lewat `createsuperuser` dan endpoint manajemen user (khusus superadmin).
 
 ### Teknologi
 
@@ -53,7 +48,32 @@ Belum diimplementasikan:
 | Autentikasi (rencana) | Django Authentication, custom user model, Google OAuth            |
 | Penyimpanan file      | Local media storage                                               |
 
-Dependency backend saat ini tercatat di `backend/requirements.txt`. Dependency tahap berikutnya (DRF, CORS, Pillow, dan sebagainya) akan diaktifkan saat implementasi tahap terkait.
+Dependency backend saat ini tercatat di `backend/requirements.txt` (Django, Django REST Framework, django-cors-headers, Pillow).
+
+### Autentikasi & Role (Backend)
+
+Login memakai token DRF: kirim header `Authorization: Token <token>` pada request berikutnya.
+
+| Endpoint | Akses | Keterangan |
+| --- | --- | --- |
+| `POST /api/auth/register/` | Publik | Role hanya `client` / `pic_kampus` (PIC wajib mengisi `campus_name`); akun dibuat **nonaktif**, OTP verifikasi dikirim ke email |
+| `POST /api/auth/verify-registration/` | Publik | Body `{username_or_email, otp}` → memverifikasi OTP dan mengaktifkan akun |
+| `POST /api/auth/resend-registration-otp/` | Publik | Body `{email}` → kirim ulang OTP registrasi (cooldown 60 detik) |
+| `POST /api/auth/forgot-password/` | Publik | Body `{email}` → OTP reset password dikirim; respons selalu generik (anti-enumeration) |
+| `POST /api/auth/verify-password-reset-otp/` | Publik | Body `{email, otp}` → mengembalikan `reset_token` sekali pakai (berlaku 10 menit) |
+| `POST /api/auth/confirm-password-reset/` | Publik | Body `{reset_token, new_password}` → password baru berlaku, semua token lama dicabut |
+| `POST /api/auth/resend-password-reset-otp/` | Publik | Body `{email}` → kirim ulang OTP reset (cooldown 60 detik) |
+| `POST /api/auth/login/` | Publik | Body `{username_or_email, password}` → mengembalikan `{token, user}` (tanpa OTP) |
+| `POST /api/auth/logout/` | Semua user login | Menghapus token aktif |
+| `GET/PATCH /api/auth/me/` | Semua user login | Melihat/mengubah profil sendiri (role tidak dapat diubah) |
+| `POST /api/auth/change-password/` | Semua user login | Setelah berhasil, semua token dicabut (login ulang) |
+| `GET/POST/PATCH/DELETE /api/auth/users/` | Superadmin & admin BKMM | Admin BKMM hanya mengelola `client`/`pic_kampus`; pembuatan user baru khusus superadmin |
+
+Role menentukan flag Django: `superadmin` menjadi `is_superuser` + `is_staff`, `admin_bkmm` menjadi `is_staff`, sedangkan `client` dan `pic_kampus` keduanya `False`. Akun `superadmin`/`admin_bkmm` tidak dapat dibuat lewat registrasi publik.
+
+**Alur OTP email:** OTP numerik 6 digit berlaku 5 menit, maksimal 5 percobaan salah, sekali pakai, dan hanya disimpan sebagai digest HMAC-SHA256 (bukan plaintext). Register wajib OTP → login tetap memakai password → lupa password wajib OTP → ganti password wajib memasukkan password lama yang benar. Aktivitas keamanan tercatat di `SecurityAuditLog` (Django admin).
+
+**Konfigurasi email agar OTP masuk ke inbox asli:** salin `backend/.env.example` menjadi `backend/.env` (file `.env` di-gitignore, jangan di-commit) dan isi kredensial SMTP-nya. Cara termudah memakai Gmail SMTP: aktifkan 2-Step Verification, buat **App Password** (16 karakter, bukan password akun biasa), lalu isi `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, dan `DJANGO_DEFAULT_FROM_EMAIL` (samakan dengan Gmail pengirim) di `backend/.env`, restart server, dan verifikasi dengan `python manage.py send_test_email email@tujuan`. Tanpa kredensial SMTP, email development hanya tampil di console server. Semua variabel email dapat pula di-set langsung di environment (`DJANGO_EMAIL_*`).
 
 ## 2. Project Structure
 
@@ -342,14 +362,11 @@ System check identified no issues (0 silenced).
 
 ## 5. Database Migration
 
-Belum dijalankan. Urutan yang benar pada tahap berikutnya:
+Sudah dijalankan untuk seluruh aplikasi. Untuk clone baru, jalankan dari folder `backend`:
 
-1. Buat custom user model `accounts.User`.
-2. Daftarkan `AUTH_USER_MODEL` di `backend/config/settings.py`.
-3. Jalankan `python manage.py makemigrations accounts`.
-4. Jalankan `python manage.py migrate`.
-
-Jangan menjalankan `migrate` sebelum langkah 1–2 selesai.
+1. Aktifkan virtual environment dan instal dependency (`python -m pip install -r requirements.txt`).
+2. Jalankan `python manage.py migrate` (custom user model `accounts.User` sudah terdaftar sebagai `AUTH_USER_MODEL`).
+3. Opsional, isi akun demo development: `python manage.py seed_demo_users`.
 
 ## 6. Django Applications
 
@@ -510,6 +527,8 @@ Jika menemukan bug atau memiliki usulan fitur:
 Dokumentasi tambahan proyek:
 
 - `progress.md` — Perkembangan dan tahapan pengerjaan proyek.
+- `docs/rekomendasi-model-ai.md` — Katalog model ML/DL/NLP beserta tier, spesifikasi Tier S, arsitektur integrasi, dan roadmap.
+- `docs/qa-testing-guide.md` — Panduan pengujian QA (kasus uji manual, matriks role, dan template laporan bug).
 - `sistemflow.mmd` — Diagram alur sistem.
 - `backend/requirements.txt` — Dependency backend.
 

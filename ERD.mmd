@@ -1,0 +1,262 @@
+
+erDiagram
+
+    USERS {
+        bigint id PK
+        varchar username UK
+        varchar email UK
+        varchar password
+        varchar first_name
+        varchar last_name
+        varchar role "superadmin admin_bkmm client pic_kampus"
+        boolean is_active
+        datetime date_joined
+        datetime last_login "nullable"
+    }
+
+    USER_PROFILES {
+        bigint id PK
+        bigint user_id FK, UK
+        varchar phone
+        text address
+        date birth_date "nullable"
+        varchar campus_name "wajib untuk pic_kampus"
+        datetime created_at
+        datetime updated_at
+    }
+
+    SERVICE_CATEGORIES {
+        bigint id PK
+        varchar name UK
+        varchar slug UK
+        text description "nullable"
+        datetime created_at
+    }
+
+    SERVICES {
+        bigint id PK
+        bigint category_id FK
+        varchar name
+        text description
+        decimal price
+        int duration_minutes "nullable"
+        varchar image_path "nullable"
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    SERVICE_PACKAGES {
+        bigint id PK
+        varchar name UK
+        text description
+        decimal price
+        int duration_minutes "nullable"
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    PACKAGE_ITEMS {
+        bigint id PK
+        bigint package_id FK
+        bigint service_id FK
+        int quantity
+        text notes "nullable"
+    }
+
+    BOOKINGS {
+        bigint id PK
+        varchar booking_code UK
+        bigint customer_id FK
+        varchar status "pending confirmed cancelled completed"
+        datetime event_start_at
+        datetime event_end_at "nullable"
+        varchar event_location
+        text notes "nullable"
+        decimal total_price
+        datetime created_at
+        datetime updated_at
+    }
+
+    BOOKING_ITEMS {
+        bigint id PK
+        bigint booking_id FK
+        bigint service_id FK "nullable jika item berupa paket"
+        bigint package_id FK "nullable jika item berupa layanan"
+        varchar item_name
+        int quantity
+        decimal unit_price
+        decimal subtotal
+        text notes "nullable"
+    }
+
+    BOOKING_STATUS_HISTORIES {
+        bigint id PK
+        bigint booking_id FK
+        bigint changed_by_id FK "nullable FK ke USERS admin"
+        varchar status
+        text note "nullable"
+        datetime changed_at
+    }
+
+    ARTIST_GROUPS {
+        varchar name UK
+        varchar group_type "tari musik atau campuran"
+        bigint leader_id FK "nullable FK ke USERS"
+        text description
+        boolean is_active
+        datetime created_at
+    }
+
+    GROUP_MEMBERS {
+        bigint id PK
+        bigint group_id FK
+        bigint user_id FK
+        varchar role_in_group "penari pemusik atau pimpinan"
+        date joined_at "nullable"
+        boolean is_active
+    }
+
+    SCHEDULES {
+        bigint id PK
+        bigint group_id FK
+        bigint booking_id FK "nullable untuk latihan"
+        bigint created_by_id FK "nullable FK ke USERS"
+        varchar title
+        datetime start_at
+        datetime end_at
+        varchar location
+        varchar status "scheduled done cancelled"
+        text notes "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+
+    INVENTORY_CATEGORIES {
+        text description "nullable"
+    }
+
+    INVENTORY_ITEMS {
+        bigint id PK
+        bigint category_id FK
+        varchar sku UK
+        varchar name
+        text description
+        int stock_total
+        decimal rental_price_per_day
+        varchar condition_status "baik rusak atau maintenance"
+        varchar image_path "nullable"
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    INVENTORY_RESERVATIONS {
+        bigint id PK
+        bigint booking_id FK
+        bigint inventory_item_id FK
+        int quantity
+        decimal unit_price_per_day
+        date reserved_from
+        date reserved_to
+        datetime returned_at "nullable"
+        varchar status "reserved in_use returned cancelled"
+        text notes "nullable"
+        datetime created_at
+    }
+
+    PAYMENTS {
+        bigint id PK
+        bigint booking_id FK
+        bigint verified_by_id FK "nullable FK ke USERS verifikator"
+        varchar payment_code UK "nullable kode transaksi"
+        decimal amount
+        varchar payment_type "dp atau pelunasan"
+        varchar method "transfer tunai qris atau e-wallet"
+        varchar status "pending verified rejected expired"
+        varchar proof_image_path "nullable bukti pembayaran"
+        datetime paid_at "nullable"
+        datetime verified_at "nullable"
+        text notes "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+
+    GALLERY_ALBUMS {
+        bigint id PK
+        bigint booking_id FK "nullable kegiatan dari booking"
+        bigint created_by_id FK "nullable FK ke USERS"
+        text description
+        date activity_date "nullable"
+        varchar location "nullable"
+        varchar cover_image_path "nullable"
+        boolean is_published
+        datetime created_at
+        datetime updated_at
+    }
+
+    GALLERY_IMAGES {
+        bigint id PK
+        bigint album_id FK
+        bigint uploaded_by_id FK "nullable FK ke USERS"
+        varchar image_path
+        varchar caption "nullable"
+        int sort_order
+        datetime created_at
+    }
+
+    REPORTS {
+        bigint id PK
+        bigint generated_by_id FK "nullable FK ke USERS"
+        varchar title
+        varchar report_type "pendapatan booking inventaris jadwal"
+        date period_end
+        varchar file_path "nullable hasil export"
+        text summary "nullable ringkasan laporan"
+        datetime generated_at
+    }
+
+    %% ACCOUNTS
+    USERS ||--|| USER_PROFILES : memiliki_profil
+    USERS ||--o{ BOOKINGS : membuat_pesanan
+
+    %% CATALOG
+    SERVICE_CATEGORIES ||--o{ SERVICES : mengelompokkan
+    SERVICE_PACKAGES ||--o{ PACKAGE_ITEMS : berisi_layanan
+
+    %% PACKAGE ITEMS
+    SERVICES ||--o{ PACKAGE_ITEMS : termasuk_dalam
+
+    %% BOOKINGS
+    BOOKINGS ||--o{ BOOKING_ITEMS : memiliki_item
+    SERVICES ||--o{ BOOKING_ITEMS : dipesan_sebagai_layanan
+    SERVICE_PACKAGES ||--o{ BOOKING_ITEMS : dipesan_sebagai_paket
+    BOOKINGS ||--o{ BOOKING_STATUS_HISTORIES : memiliki_riwayat
+    USERS ||--o{ BOOKING_STATUS_HISTORIES : mencatat_perubahan
+
+    %% SCHEDULES
+    ARTIST_GROUPS ||--o{ GROUP_MEMBERS : memiliki_anggota
+    USERS ||--o{ GROUP_MEMBERS : menjadi_anggota
+    USERS ||--o{ ARTIST_GROUPS : memimpin
+    ARTIST_GROUPS ||--o{ SCHEDULES : ditugaskan
+    BOOKINGS ||--o{ SCHEDULES : memiliki_jadwal
+    USERS ||--o{ SCHEDULES : membuat_jadwal
+
+    %% INVENTORY
+    INVENTORY_CATEGORIES ||--o{ INVENTORY_ITEMS : mengelompokkan
+    BOOKINGS ||--o{ INVENTORY_RESERVATIONS : membutuhkan_perlengkapan
+    INVENTORY_ITEMS ||--o{ INVENTORY_RESERVATIONS : dipesan
+
+    %% PAYMENTS
+    BOOKINGS ||--o{ PAYMENTS : dibayar_melalui
+    USERS ||--o{ PAYMENTS : memverifikasi
+
+    %% GALLERIES
+    BOOKINGS ||--o{ GALLERY_ALBUMS : didokumentasikan
+    USERS ||--o{ GALLERY_ALBUMS : membuat_album
+    GALLERY_ALBUMS ||--o{ GALLERY_IMAGES : memiliki_foto
+    USERS ||--o{ GALLERY_IMAGES : mengunggah_foto
+
+    %% REPORTS
+    USERS ||--o{ REPORTS : menghasilkan_laporan

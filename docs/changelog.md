@@ -3,6 +3,28 @@
 Catatan riwayat perubahan proyek [web-bkmm](https://github.com/kimithora/web-bkmm) berdasarkan commit pada repository. Urutan ditulis dari aktivitas terbaru ke terlama.
 
 ---
+## 8 Desember 2026 — Autentikasi OTP email (registrasi & lupa password)
+
+Kontributor: **Kimi**
+
+- Registrasi publik kini membuat akun **nonaktif** dan mengirim OTP email 6 digit (berlaku 5 menit, maks. 5 percobaan, sekali pakai, cooldown kirim ulang 60 detik, tersimpan sebagai digest HMAC-SHA256); verifikasi via `POST /api/auth/verify-registration/`. Login tetap memakai password; akun buatan superadmin tetap langsung aktif.
+- Lupa password melalui OTP: `POST /api/auth/forgot-password/` (respons generik anti-enumeration) → `POST /api/auth/verify-password-reset-otp/` (mengembalikan token reset sekali pakai 10 menit) → `POST /api/auth/confirm-password-reset/`; semua token login lama dicabut setelah reset. Ganti password tetap wajib password lama yang benar.
+- Model baru `EmailOTPChallenge` dan `SecurityAuditLog` (migration `accounts.0002`), throttle khusus OTP, dan konfigurasi SMTP melalui environment variables (`DJANGO_EMAIL_*`).
+- Pengiriman OTP ke inbox asli: loader `.env` di settings (tanpa dependency baru), template `backend/.env.example` (Gmail SMTP/App Password), dan command `python manage.py send_test_email <email>` untuk memverifikasi konfigurasi SMTP.
+- Pengujian: 9 test OTP baru (`backend/accounts/test_otp.py`); total 29 test lolos.
+
+## 8 Desember 2026 — Backend: autentikasi, role, dan API seluruh aplikasi
+
+Kontributor: **Kimi**
+
+- Custom user model `accounts.User` dengan empat role: `superadmin`, `admin_bkmm`, `client`, dan `pic_kampus`; sinkronisasi otomatis flag `is_staff`/`is_superuser` dari role, serta `UserProfile` satu-satu untuk semua role (PIC kampus wajib mengisi nama kampus).
+- Autentikasi token DRF: `POST /api/auth/register/` (publik, hanya `client`/`pic_kampus`), `POST /api/auth/login/` (username/email), `POST /api/auth/logout/`, `GET/PATCH /api/auth/me/`, `POST /api/auth/change-password/`, dan manajemen user `/api/auth/users/` (pembuatan akun staf khusus superadmin; admin BKMM hanya mengelola client/PIC kampus).
+- Model, serializer, viewset API, permission berbasis role, dan Django admin untuk `services`, `packages`, `bookings` (termasuk perubahan status + riwayat), `schedules`, `inventory`, `payments` (termasuk verifikasi admin), `galleries`, dan `reports`, sesuai `ERD.mmd`.
+- Menambahkan Django REST Framework, django-cors-headers, dan Pillow ke `backend/requirements.txt`; konfigurasi CORS, `AUTH_USER_MODEL`, media, dan REST framework di `backend/config/settings.py`.
+- Migrasi awal seluruh aplikasi dibuat dan dijalankan; perintah baru `python manage.py seed_demo_users` membuat empat akun demo development (satu per role).
+- Pengujian: `manage.py check` bersih, 20 test otomatis lolos (dari folder `backend`), dan smoke test seluruh endpoint list/create berhasil.
+- Dokumentasi QA: panduan pengujian untuk System Analyst & QA Engineer di `docs/qa-testing-guide.md` (persiapan, matriks RBAC, kasus uji manual per modul, gap yang perlu dikonfirmasi, dan template laporan bug).
+
 ## 6 Desember 2026 — Pembaruan lisensi dan diagram alur sistem
 
 Kontributor: **Kimithora**
