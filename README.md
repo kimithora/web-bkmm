@@ -26,12 +26,12 @@ Saat ini berada pada **Tahap 2 — Backend & Autentikasi**.
 
 Sudah diimplementasikan (backend):
 
-- Proyek Django di `backend/` dengan konfigurasi `config/`, Django REST Framework, dan CORS.
+- Proyek Django di root repository dengan konfigurasi `config/`, Django REST Framework, dan CORS.
 - Sembilan aplikasi Django lengkap dengan model, serializer, viewset API, permission, dan registrasi Django admin: `accounts`, `services`, `packages`, `bookings`, `schedules`, `inventory`, `payments`, `galleries`, dan `reports`.
 - Custom user model `accounts.User` dengan empat role: `superadmin`, `admin_bkmm`, `client`, dan `pic_kampus` (profil satu-satu `UserProfile` dibuat otomatis untuk semua role).
 - Autentikasi berbasis token DRF: registrasi publik (hanya `client`/`pic_kampus`), login dengan username atau email, logout, profil (`/me`), ganti password, dan manajemen user khusus staf.
 - Migrasi awal kesembilan aplikasi sudah dibuat dan dijalankan (`makemigrations` + `migrate`); database lokal terisi akun demo lewat `python manage.py seed_demo_users` (khusus development).
-- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 31 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
+- Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 31 test otomatis lolos (jalankan dari folder root: `python manage.py test`).
 
 Seluruh halaman website (beranda, auth, katalog, pesanan, profil, dan panel kelola staf) sudah berupa **Django template** yang diserve oleh backend dengan data dari database — tidak ada lagi folder frontend statis.
 
@@ -43,12 +43,12 @@ Seluruh halaman website (beranda, auth, katalog, pesanan, profil, dan panel kelo
 | --------------------- | ----------------------------------------------------------------- |
 | Backend               | Python 3.12, Django 6.1.3                                         |
 | API (rencana)         | Django REST Framework                                             |
-| Database              | SQLite3 (`backend/db.sqlite3`)                                    |
+| Database              | SQLite3 (`db.sqlite3`)                                           |
 | Frontend              | HTML5, CSS3, JavaScript Vanilla, Bootstrap 5.3.3, Bootstrap Icons |
 | Autentikasi (rencana) | Django Authentication, custom user model, Google OAuth            |
 | Penyimpanan file      | Local media storage                                               |
 
-Dependency backend saat ini tercatat di `backend/requirements.txt` (Django, Django REST Framework, django-cors-headers, Pillow).
+Dependency backend saat ini tercatat di `requirements.txt` (Django, Django REST Framework, django-cors-headers, Pillow).
 
 ### Autentikasi & Role (Backend)
 
@@ -73,28 +73,29 @@ Role menentukan flag Django: `superadmin` menjadi `is_superuser` + `is_staff`, `
 
 **Alur OTP email:** OTP numerik 6 digit berlaku 5 menit, maksimal 5 percobaan salah, sekali pakai, dan hanya disimpan sebagai digest HMAC-SHA256 (bukan plaintext). Register wajib OTP → login tetap memakai password → lupa password wajib OTP → ganti password wajib memasukkan password lama yang benar. Aktivitas keamanan tercatat di `SecurityAuditLog` (Django admin).
 
-**Konfigurasi email agar OTP masuk ke inbox asli:** salin `backend/.env.example` menjadi `backend/.env` (file `.env` di-gitignore, jangan di-commit) dan isi kredensial SMTP-nya. Cara termudah memakai Gmail SMTP: aktifkan 2-Step Verification, buat **App Password** (16 karakter, bukan password akun biasa), lalu isi `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, dan `DJANGO_DEFAULT_FROM_EMAIL` (samakan dengan Gmail pengirim) di `backend/.env`, restart server, dan verifikasi dengan `python manage.py send_test_email email@tujuan`. Tanpa kredensial SMTP, email development hanya tampil di console server. Semua variabel email dapat pula di-set langsung di environment (`DJANGO_EMAIL_*`).
+**Konfigurasi email agar OTP masuk ke inbox asli:** salin `.env.example` menjadi `.env` (file `.env` di-gitignore, jangan di-commit) dan isi kredensial SMTP-nya. Cara termudah memakai Gmail SMTP: aktifkan 2-Step Verification, buat **App Password** (16 karakter, bukan password akun biasa), lalu isi `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, dan `DJANGO_DEFAULT_FROM_EMAIL` (samakan dengan Gmail pengirim) di `.env`, restart server, dan verifikasi dengan `python manage.py send_test_email email@tujuan`. Tanpa kredensial SMTP, email development hanya tampil di console server. Semua variabel email dapat pula di-set langsung di environment (`DJANGO_EMAIL_*`).
 
 ## 2. Project Structure
 
 ```text
 web-bkmm/
-├── backend/
-│   ├── manage.py
-│   ├── requirements.txt
-│   ├── config/                 # settings, urls, asgi, wsgi
-│   ├── accounts/               # user, profil, role, autentikasi
-│   ├── services/               # kategori dan layanan
-│   ├── packages/               # paket bundle dan komposisinya
-│   ├── bookings/               # pemesanan, item, riwayat status
-│   ├── schedules/              # grup, anggota, jadwal
-│   ├── inventory/              # kategori, barang, reservasi
-│   ├── payments/               # pembayaran dan bukti pembayaran
-│   ├── galleries/              # galeri kegiatan
-│   ├── reports/                # laporan operasional
-│   ├── pages/                  # view halaman web (server-rendered)
-│   ├── templates/              # base.html + halaman auth/customer/kelola
-│   └── static/                 # CSS & JS layout aplikasi
+├── manage.py
+├── requirements.txt
+├── .env.example                # templat konfigurasi (salin jadi .env)
+├── config/                     # settings, urls, asgi, wsgi
+├── accounts/                   # user, profil, role, autentikasi
+├── services/                   # kategori dan layanan
+├── packages/                   # paket bundle dan komposisinya
+├── bookings/                   # pemesanan, item, riwayat status
+├── schedules/                  # grup, anggota, jadwal
+├── inventory/                  # kategori, barang, reservasi
+├── payments/                   # pembayaran dan bukti pembayaran
+├── galleries/                  # galeri kegiatan
+├── reports/                    # laporan operasional
+├── pages/                      # view halaman web (server-rendered)
+├── templates/                  # base.html + halaman auth/customer/kelola
+├── static/                     # CSS & JS layout aplikasi
+├── docs/                       # dokumentasi proyek
 │
 ├── .gitignore
 ├── README.md
@@ -309,21 +310,20 @@ Jalankan dari folder root proyek:
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Jika virtual environment `.venv` sudah ada, cukup aktifkan dan instal dependency:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### Menjalankan Server
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-cd backend
 python manage.py runserver 8100
 ```
 
@@ -332,7 +332,6 @@ Buka [http://127.0.0.1:8100/](http://127.0.0.1:8100/?utm_source=chatgpt.com) —
 ### Pemeriksaan Konfigurasi
 
 ```powershell
-cd backend
 python manage.py check
 ```
 
@@ -344,7 +343,7 @@ System check identified no issues (0 silenced).
 
 ## 5. Database Migration
 
-Sudah dijalankan untuk seluruh aplikasi. Untuk clone baru, jalankan dari folder `backend`:
+Sudah dijalankan untuk seluruh aplikasi. Untuk clone baru, jalankan dari folder root:
 
 1. Aktifkan virtual environment dan instal dependency (`python -m pip install -r requirements.txt`).
 2. Jalankan `python manage.py migrate` (custom user model `accounts.User` sudah terdaftar sebagai `AUTH_USER_MODEL`).
@@ -512,7 +511,7 @@ Dokumentasi tambahan proyek:
 - `docs/rekomendasi-model-ai.md` — Katalog model ML/DL/NLP beserta tier, spesifikasi Tier S, arsitektur integrasi, dan roadmap.
 - `docs/qa-testing-guide.md` — Panduan pengujian QA (kasus uji manual, matriks role, dan template laporan bug).
 - `sistemflow.mmd` — Diagram alur sistem.
-- `backend/requirements.txt` — Dependency backend.
+- `requirements.txt` — Dependency backend.
 
 **WEB-BKMM / LAREH**
 

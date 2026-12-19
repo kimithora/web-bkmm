@@ -23,7 +23,7 @@ Ketiganya **CPU-only**, tidak butuh GPU, tidak butuh API berbayar, dan tetap bis
 
 ## 2. Bahan Latih yang Sudah Tersedia
 
-Ini bagian terpenting: rekomendasi di bawah tidak mengarang data baru, tetapi memetakan field yang **sudah ada** di `backend/*/models.py`.
+Ini bagian terpenting: rekomendasi di bawah tidak mengarang data baru, tetapi memetakan field yang **sudah ada** di `*/models.py`.
 
 | Sumber data | Field kunci | Jenis | Potensi tugas |
 | ----------- | ----------- | ----- | ------------- |
@@ -229,7 +229,7 @@ Skor akhir: `0.6·content + 0.3·CF + 0.1·popularitas` (bobot divalidasi, bukan
 ### 7.1 Struktur aplikasi baru
 
 ```text
-backend/
+web-bkmm/
 ├── intelligence/                 # aplikasi Django baru
 │   ├── models.py                 # MLModel, Prediction, TrainingRun, LabelFeedback
 │   ├── serializers.py
@@ -287,10 +287,10 @@ Aturan keras: **inferensi tidak boleh memblokir pembuatan booking**. Jika model 
 
 ### 7.5 Dependency
 
-`backend/requirements.txt` tetap ringan. ML dipisah:
+`requirements.txt` tetap ringan. ML dipisah:
 
 ```text
-# backend/requirements-ml.txt
+# requirements-ml.txt
 scikit-learn==1.7.*
 pandas==2.2.*
 numpy==2.1.*

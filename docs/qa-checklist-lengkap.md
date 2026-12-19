@@ -15,8 +15,8 @@
 
 - [ ] `[Coding]` Ambil kode terbaru: `git switch develop` → `git pull origin develop`, catat commit: `git log --oneline -1`
 - [ ] `[Coding]` Aktifkan venv & install dependency dari root repo:
-  `.\.venv\Scripts\Activate.ps1` lalu `python -m pip install -r backend\requirements.txt`
-- [ ] `[Coding]` `cd backend` → `python manage.py check` → harus *no issues*
+  `.\.venv\Scripts\Activate.ps1` lalu `python -m pip install -r requirements.txt`
+- [ ] `[Coding]` `python manage.py check` (dari folder root) → harus *no issues*
 - [ ] `[Coding]` `python manage.py showmigrations accounts services packages bookings schedules inventory payments galleries reports` → semua `[X]`
 - [ ] `[Coding]` Bila belum ada migrasi baru yang tertunda: `python manage.py makemigrations --check --dry-run` → tidak boleh ada perubahan model yang belum dibuat migrasinya
 - [ ] `[Manual]` Jalankan server: `python manage.py runserver 8100`, buka `http://127.0.0.1:8100/api/` dan `/admin/` — tidak error
@@ -27,7 +27,7 @@
 
 ## 2. Smoke Test (10 Menit, Setiap Ada Perubahan)
 
-- [ ] `[Coding]` Test otomatis semua lolos: `python manage.py test -v 2` (dari folder `backend`) → hasil akhir `OK`
+- [ ] `[Coding]` Test otomatis semua lolos: `python manage.py test -v 2` (dari folder root) → hasil akhir `OK`
 - [ ] `[Manual]` Tanpa token, hitung endpoint tulis (POST/PATCH/DELETE) → semua `401`
 - [ ] `[Manual]` Login 4 role (username **dan** email) → token + role benar
 - [ ] `[Manual]` Admin buat 1 layanan aktif → publik bisa melihat, client tidak bisa POST (`403`)
@@ -155,7 +155,7 @@
 
 QA coding di proyek ini = **menjalankan dan menjaga test otomatis**, bukan menulis fitur. Titik-titiknya:
 
-- [ ] `[Coding]` **Jalankan full suite tiap sesi:** `cd backend` → `python manage.py test -v 2` → semua `OK`. Bila gagal: salin nama test + traceback ke laporan bug (jangan langsung diubah — serahkan ke developer, lalu re-test).
+- [ ] `[Coding]` **Jalankan full suite tiap sesi:** dari folder root → `python manage.py test -v 2` → semua `OK`. Bila gagal: salin nama test + traceback ke laporan bug (jangan langsung diubah — serahkan ke developer, lalu re-test).
 - [ ] `[Coding]` **Jalankan per aplikasi** saat bug ditemukan di area tertentu, mis. `python manage.py test accounts`, `... bookings`, `... payments`, `... services` — lebih cepat untuk isolasi.
 - [ ] `[Coding]` **Cakupan existing** (catat di laporan): `accounts/tests.py` + `test_otp.py` (role, OTP), `bookings/tests.py` (booking & transisi status), `payments/tests.py` (verifikasi), `services/tests.py` (katalog publik). Area yang test otomatisnya belum ada/belum lengkap — `packages`, `schedules`, `inventory`, `galleries`, `reports`, upload file — wajib diuji manual dan diusulkan test barunya ke developer (formatnya meniru test yang sudah ada).
 - [ ] `[Coding]` **Usulkan satu test otomatis untuk setiap bug yang diperbaiki** (regression test): bug manual yang tidak dibuatkan test akan terulang diam-diam. QA menulis skenario di laporan bug; developer mengimplementasikan test-nya.

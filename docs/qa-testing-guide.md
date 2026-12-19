@@ -10,13 +10,12 @@
 
 ### 1.1 Status migrasi (sudah selesai)
 
-Migrasi awal **sudah dibuat dan dijalankan** untuk 9 aplikasi (`0001_initial` berstatus `[X]`) dan database lokal `backend/db.sqlite3` sudah terisi. Untuk mesin baru/clone baru, ulangi:
+Migrasi awal **sudah dibuat dan dijalankan** untuk 9 aplikasi (`0001_initial` berstatus `[X]`) dan database lokal `db.sqlite3` sudah terisi. Untuk mesin baru/clone baru, ulangi:
 
 ```powershell
 # dari root repo
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements.txt
-cd backend
+python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo_users   # akun demo development (opsional)
 python manage.py runserver 8100
@@ -56,21 +55,20 @@ python manage.py showmigrations accounts services packages bookings schedules in
 
 ## 2. Test Otomatis yang Sudah Ada (31 test, harus selalu lolos)
 
-Jalankan dari folder `backend` (penting: discovery test bekerja dari sini):
+Jalankan dari folder root (penting: discovery test bekerja dari sini):
 
 ```powershell
-cd backend
-..\.venv\Scripts\python.exe manage.py test -v 2
+.\.venv\Scripts\python.exe manage.py test -v 2
 # Hasil diharapkan: Ran 31 tests ... OK
 ```
 
 | File | Isi pengujian |
 |---|---|
-| `backend/accounts/tests.py` | Sinkronisasi flag role (`is_staff`/`is_superuser`), register client, PIC tanpa kampus ditolak, register sebagai admin ditolak, login via email + `/me`, logout menghapus token, superadmin membuat admin BKMM, admin BKMM tidak bisa membuat user & tidak melihat superadmin, client ditolak dari `/users/`, ganti password |
-| `backend/accounts/test_otp.py` | Registrasi OTP: akun nonaktif + digest tersimpan (bukan plaintext), login sebelum verifikasi ditolak, salah→benar→replay ditolak, kunci setelah 5× salah, kedaluwarsa, cooldown resend 60 detik. Reset password: anti-enumeration, token reset sekali pakai, token login lama dicabut, audit log tercatat |
-| `backend/bookings/tests.py` | Client membuat booking (kode `BK-…` & total otomatis), booking orang lain tidak terlihat, admin mengubah status + riwayat, transisi tidak sah ditolak, client tidak bisa mengubah status, item booking harus tepat satu sumber |
-| `backend/payments/tests.py` | Client membuat pembayaran `pending`, client tidak bisa verifikasi, admin memverifikasi, verifikasi ganda ditolak |
-| `backend/services/tests.py` | Publik hanya melihat layanan aktif, client tidak bisa menulis katalog |
+| `accounts/tests.py` | Sinkronisasi flag role (`is_staff`/`is_superuser`), register client, PIC tanpa kampus ditolak, register sebagai admin ditolak, login via email + `/me`, logout menghapus token, superadmin membuat admin BKMM, admin BKMM tidak bisa membuat user & tidak melihat superadmin, client ditolak dari `/users/`, ganti password |
+| `accounts/test_otp.py` | Registrasi OTP: akun nonaktif + digest tersimpan (bukan plaintext), login sebelum verifikasi ditolak, salah→benar→replay ditolak, kunci setelah 5× salah, kedaluwarsa, cooldown resend 60 detik. Reset password: anti-enumeration, token reset sekali pakai, token login lama dicabut, audit log tercatat |
+| `bookings/tests.py` | Client membuat booking (kode `BK-…` & total otomatis), booking orang lain tidak terlihat, admin mengubah status + riwayat, transisi tidak sah ditolak, client tidak bisa mengubah status, item booking harus tepat satu sumber |
+| `payments/tests.py` | Client membuat pembayaran `pending`, client tidak bisa verifikasi, admin memverifikasi, verifikasi ganda ditolak |
+| `services/tests.py` | Publik hanya melihat layanan aktif, client tidak bisa menulis katalog |
 
 **Cakupan yang belum ada test otomatisnya** (prioritas uji manual, lalu usulkan penambahan test ke pengembang): `packages`, `schedules`, `inventory`, `galleries`, `reports`, serta upload gambar/file.
 
@@ -295,7 +293,7 @@ ID kasus terkait: TC-…
 ### 7.3 Checklist regresi ringkas (setiap ada perubahan backend)
 
 - [ ] `manage.py check` bersih + `showmigrations` semua `[X]` (migrasi baru diterapkan bila ada)
-- [ ] 31 test otomatis lolos (`cd backend` → `python manage.py test`)
+- [ ] 31 test otomatis lolos (`python manage.py test` dari folder root)
 - [ ] Ulangi kasus P1 pada §4.1–4.5 (auth, RBAC user, booking, pembayaran)
 - [ ] Smoke endpoint utama tanpa token (401) dan dengan token tiap role
 
