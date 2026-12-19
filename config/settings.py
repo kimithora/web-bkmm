@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -45,18 +47,33 @@ _load_dotenv(BASE_DIR.parent / '.env')
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
+# SECURITY WARNING: jangan jalankan dengan DEBUG aktif di production!
+# Default-nya False. Development lokal mengaktifkan lewat DJANGO_DEBUG=True di file .env.
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('true', '1', 'yes')
+
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-osxocz4u(th-q6k*(9o&7)h2)+hh#r1%4*1we3)y7!(=t-=zpp',
-)
+# Production WAJIB mengisi DJANGO_SECRET_KEY (env var / file .env) dengan nilai rahasia
+# sendiri, contoh: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+# Kunci di bawah hanya untuk development (DEBUG=True).
+_DEV_SECRET_KEY = 'django-insecure-osxocz4u(th-q6k*(9o&7)h2)+hh#r1%4*1we3)y7!(=t-=zpp'
+if os.environ.get('DJANGO_SECRET_KEY'):
+    SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
+elif DEBUG:
+    SECRET_KEY = _DEV_SECRET_KEY
+else:
+    raise ImproperlyConfigured(
+        'DJANGO_SECRET_KEY belum diisi. Nilai rahasia production wajib di-set '
+        'sebelum menjalankan aplikasi dengan DEBUG=False.'
+    )
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
-
+# Domain yang diizinkan — di production ganti lewat DJANGO_ALLOWED_HOSTS,
+# mis. DJANGO_ALLOWED_HOSTS=namakamu.pythonanywhere.com
+# Default sudah memuat placeholder domain PythonAnywhere (.pythonanywhere.com).
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+    for h in os.environ.get(
+        'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,.pythonanywhere.com'
+    ).split(',')
     if h.strip()
 ]
 
@@ -92,6 +109,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -123,11 +141,16 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+# SQLite harus berada di penyimpanan PERSISTEN (mis. home directory PythonAnywhere),
+# bukan direktori sementara /tmp. Default: db.sqlite3 di root repo (sudah persisten).
+# Lokasi bisa diganti lewat DJANGO_DB_PATH (path absolut).
+DB_PATH = os.environ.get('DJANGO_DB_PATH') or str(BASE_DIR / 'db.sqlite3')
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DB_PATH,
+        'OPTIONS': {'timeout': 20},
     }
 }
 
@@ -169,12 +192,36 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
+# Lokasi hasil `python manage.py collectstatic` (di-ignored oleh git).
+# Wajib ada di production agar Django/WhiteNoise bisa menyajikan file statis.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Penyajian file statis di production memakai WhiteNoise (tanpa web server tambahan).
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
+
 # Halaman frontend diserve oleh Django (bukan frontend statis).
 LOGIN_URL = '/login/'
 
 # Media files (upload bukti pembayaran, galeri, gambar layanan, dst.)
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Keamanan tambahan — aktifkan lewat environment bila situs sudah di belakang HTTPS
+# (PythonAnywhere plan berbayar / domain sendiri). Default aman untuk plan gratis
+# yang hanya menyediakan HTTP: semua mati.
+SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'False').lower() in ('true', '1', 'yes')
+SESSION_COOKIE_SECURE = os.environ.get('DJANGO_SESSION_COOKIE_SECURE', 'False').lower() in ('true', '1', 'yes')
+CSRF_COOKIE_SECURE = os.environ.get('DJANGO_CSRF_COOKIE_SECURE', 'False').lower() in ('true', '1', 'yes')
+SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
+# Dibalik proxy (PythonAnywhere) — hanya berlaku bila SSL redirect/cookie secure aktif.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Custom user model (WAJIB sebelum migrate pertama)
 AUTH_USER_MODEL = 'accounts.User'

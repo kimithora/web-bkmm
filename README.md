@@ -510,6 +510,7 @@ Dokumentasi tambahan proyek:
 - `progress.md` — Perkembangan dan tahapan pengerjaan proyek.
 - `docs/rekomendasi-model-ai.md` — Katalog model ML/DL/NLP beserta tier, spesifikasi Tier S, arsitektur integrasi, dan roadmap.
 - `docs/qa-testing-guide.md` — Panduan pengujian QA (kasus uji manual, matriks role, dan template laporan bug).
+- `docs/deploy-pythonanywhere.md` — Panduan deployment production ke PythonAnywhere (DEBUG, SECRET_KEY, static, SQLite persisten).
 - `sistemflow.mmd` — Diagram alur sistem.
 - `requirements.txt` — Dependency backend.
 
