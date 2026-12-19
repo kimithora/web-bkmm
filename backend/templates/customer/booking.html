@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Formulir Pemesanan — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="card-soft" style="max-width: 760px; margin: 0 auto;">
+  <div class="card-body">
+    <form method="post" action="{% url 'pages:booking_create' %}">
+      {% csrf_token %}
+
+      <div class="mb-3">
+        <label class="form-label" for="id_source_type">Jenis pesanan</label>
+        <select class="form-select" id="id_source_type" name="source_type" required>
+          <option value="service" {% if source_type == 'service' %}selected{% endif %}>Layanan</option>
+          <option value="package" {% if source_type == 'package' %}selected{% endif %}>Paket</option>
+        </select>
+      </div>
+
+      <div class="mb-3" id="serviceWrap">
+        <label class="form-label" for="id_service">Pilih layanan</label>
+        <select class="form-select" id="id_service" name="source_id">
+          <option value="">— pilih layanan —</option>
+          {% for service in services %}
+            <option value="{{ service.pk }}"
+              {% if source_type != 'package' and prefill == service.pk|stringformat:'s' %}selected{% endif %}>
+              {{ service.name }} — Rp{{ service.price|floatformat:0 }} ({{ service.category.name }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-3" id="packageWrap" hidden>
+        <label class="form-label" for="id_package">Pilih paket</label>
+        <select class="form-select" id="id_package" name="source_id">
+          <option value="">— pilih paket —</option>
+          {% for package in packages %}
+            <option value="{{ package.pk }}"
+              {% if source_type == 'package' and prefill == package.pk|stringformat:'s' %}selected{% endif %}>
+              {{ package.name }} — Rp{{ package.price|floatformat:0 }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="id_quantity">Jumlah</label>
+        <input type="number" class="form-control" id="id_quantity" name="quantity"
+               min="1" value="{{ form_values.quantity|default:1 }}" required>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label" for="id_start">Waktu mulai acara</label>
+          <input type="datetime-local" class="form-control" id="id_start" name="event_start_at"
+                 value="{{ form_values.event_start_at|default:'' }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_end">Waktu selesai acara</label>
+          <input type="datetime-local" class="form-control" id="id_end" name="event_end_at"
+                 value="{{ form_values.event_end_at|default:'' }}">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="id_location">Lokasi acara</label>
+        <input type="text" class="form-control" id="id_location" name="event_location"
+               placeholder="mis. Auditorium Kampus" value="{{ form_values.event_location|default:'' }}" required>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label" for="id_notes">Catatan</label>
+        <textarea class="form-control" id="id_notes" name="notes" rows="3"
+                  placeholder="Kebutuhan khusus, jumlah penari, dll.">{{ form_values.notes|default:'' }}</textarea>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-gold btn-lg">
+          <i class="bi bi-send me-1"></i> Kirim Pesanan
+        </button>
+        <a href="{% url 'pages:catalog' %}" class="btn btn-outline-secondary btn-lg">Batal</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var type = document.getElementById('id_source_type');
+    var serviceWrap = document.getElementById('serviceWrap');
+    var packageWrap = document.getElementById('packageWrap');
+    var serviceSel = document.getElementById('id_service');
+    var packageSel = document.getElementById('id_package');
+    var form = document.querySelector('form');
+
+    function sync() {
+      var isPackage = type.value === 'package';
+      serviceWrap.hidden = isPackage;
+      packageWrap.hidden = !isPackage;
+      // Nama input source_id dipindahkan ke select yang aktif agar tidak ganda.
+      serviceSel.disabled = isPackage;
+      packageSel.disabled = !isPackage;
+      if (isPackage) packageSel.name = 'source_id';
+      else serviceSel.name = 'source_id';
+    }
+
+    type.addEventListener('change', sync);
+    sync();
+
+    form.addEventListener('submit', function (event) {
+      var active = type.value === 'package' ? packageSel : serviceSel;
+      if (!active.value) {
+        event.preventDefault();
+        alert('Pilih ' + (type.value === 'package' ? 'paket' : 'layanan') + ' yang ingin dipesan.');
+        return;
+      }
+      if (!document.getElementById('id_start').value) {
+        event.preventDefault();
+        alert('Waktu mulai acara wajib diisi.');
+      }
+    });
+  })();
+</script>
+{% endblock %}

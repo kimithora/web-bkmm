@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Pesanan — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<!-- Filter -->
+<div class="card-soft mb-4">
+  <div class="card-body">
+    <form class="filter-bar" method="get" action="{% url 'pages:kelola_bookings' %}">
+      <div class="flex-grow-1" style="min-width: 220px;">
+        <label class="form-label" for="id_q">Pencarian</label>
+        <input type="search" class="form-control" id="id_q" name="q"
+               placeholder="Kode booking, pemesan, lokasi…" value="{{ query }}">
+      </div>
+      <div style="min-width: 200px;">
+        <label class="form-label" for="id_status">Status</label>
+        <select class="form-select" id="id_status" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-gold" type="submit">
+        <i class="bi bi-funnel me-1"></i> Terapkan
+      </button>
+      <a href="{% url 'pages:kelola_bookings' %}" class="btn btn-outline-secondary">Reset</a>
+    </form>
+  </div>
+</div>
+
+{% if detail %}
+<!-- Detail pesanan terpilih -->
+<div class="card-soft mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-receipt me-2 text-warning"></i>Detail {{ detail.booking_code }}</span>
+    <a href="{% url 'pages:kelola_bookings' %}" class="btn btn-outline-secondary btn-sm">Tutup</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-4">
+      <div class="col-md-6">
+        <dl class="row mb-0 small">
+          <dt class="col-5">Pemesan</dt>
+          <dd class="col-7">{{ detail.customer.get_full_name|default:detail.customer.username }}
+            <span class="text-muted">({{ detail.customer.email }})</span></dd>
+          <dt class="col-5">Status</dt>
+          <dd class="col-7"><span class="badge text-bg-warning">{{ detail.get_status_display }}</span></dd>
+          <dt class="col-5">Waktu acara</dt>
+          <dd class="col-7">
+            {{ detail.event_start_at|date:'d M Y H:i' }}
+            s/d {{ detail.event_end_at|date:'d M Y H:i'|default:'—' }}
+          </dd>
+          <dt class="col-5">Lokasi</dt>
+          <dd class="col-7">{{ detail.event_location }}</dd>
+          <dt class="col-5">Catatan</dt>
+          <dd class="col-7">{{ detail.notes|default:'—' }}</dd>
+          <dt class="col-5">Total</dt>
+          <dd class="col-7 fw-bold">Rp{{ detail.total_price|floatformat:0|intcomma }}</dd>
+        </dl>
+      </div>
+      <div class="col-md-6">
+        <h3 class="h6 fw-bold">Item pesanan</h3>
+        <ul class="list-group list-group-flush mb-3">
+          {% for item in detail.items.all %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>{{ item.quantity }}× {{ item.item_name }}</span>
+            <span class="fw-semibold">Rp{{ item.subtotal|floatformat:0|intcomma }}</span>
+          </li>
+          {% empty %}
+          <li class="list-group-item px-0 text-muted small">Tidak ada item.</li>
+          {% endfor %}
+        </ul>
+
+        <h3 class="h6 fw-bold">Riwayat status</h3>
+        <ul class="timeline mb-0">
+          {% for entry in detail.status_histories.all %}
+          <li>
+            <div class="fw-semibold small">{{ entry.get_status_display }}</div>
+            <div class="time">
+              {{ entry.changed_at|date:'d M Y H:i' }} —
+              {{ entry.changed_by.get_full_name|default:entry.changed_by.username|default:'sistem' }}
+            </div>
+            {% if entry.note %}<div class="small">{{ entry.note }}</div>{% endif %}
+          </li>
+          {% empty %}
+          <li class="small text-muted">Belum ada riwayat.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Daftar pesanan -->
+<div class="card-soft">
+  <div class="card-body">
+    <div class="card-title-row">
+      <h2><i class="bi bi-cart-check me-2 text-warning"></i>Daftar Pesanan ({{ total }})</h2>
+    </div>
+
+    {% if bookings %}
+    <div class="table-responsive">
+      <table class="table table-soft align-middle">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Pemesan</th>
+            <th>Acara</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in bookings %}
+          <tr>
+            <td class="fw-semibold">{{ booking.booking_code }}</td>
+            <td>
+              <div>{{ booking.customer.get_full_name|default:booking.customer.username }}</div>
+              <div class="small text-muted">{{ booking.customer.email }}</div>
+            </td>
+            <td class="small text-muted">
+              {{ booking.event_start_at|date:'d M Y H:i' }}<br>
+              <i class="bi bi-geo-alt"></i> {{ booking.event_location|truncatechars:34 }}
+            </td>
+            <td class="fw-semibold">Rp{{ booking.total_price|floatformat:0|intcomma }}</td>
+            <td>
+              <span class="badge
+                {% if booking.status == 'completed' %}text-bg-success
+                {% elif booking.status == 'confirmed' %}text-bg-primary
+                {% elif booking.status == 'cancelled' %}text-bg-secondary
+                {% else %}text-bg-warning{% endif %}">
+                {{ booking.get_status_display }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'pages:kelola_bookings' %}?detail={{ booking.pk }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if query %}&q={{ query|urlencode }}{% endif %}"
+                 class="btn btn-outline-dark btn-sm" title="Detail">
+                <i class="bi bi-eye"></i>
+              </a>
+
+              <form method="post" action="{% url 'pages:kelola_bookings' %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="pk" value="{{ booking.pk }}">
+                <select name="status" class="form-select form-select-sm d-inline-block w-auto"
+                        onchange="this.form.submit()" title="Ubah status">
+                  <option value="">Ubah status…</option>
+                  {% for value, label in booking.allowed_next %}
+                    <option value="{{ value }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mb-0">
+      <i class="bi bi-info-circle me-1"></i>
+      Maksimal 100 pesanan ditampilkan. Gunakan filter untuk mempersempit.
+    </p>
+    {% else %}
+    <div class="empty-state">
+      <i class="bi bi-cart-x"></i>
+      Tidak ada pesanan{% if status_filter or query %} yang cocok dengan filter{% endif %}.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

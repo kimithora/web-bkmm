@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard Kelola — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<!-- Statistik -->
+<div class="row g-3 mb-4">
+  {% for stat in stats %}
+  <div class="col-6 col-xl-3">
+    <div class="card-soft h-100">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi {{ stat.icon }}"></i></div>
+        <div>
+          <div class="stat-value">
+            {% if stat.label == 'Pendapatan terverifikasi' %}
+              Rp{{ stat.value|floatformat:0|intcomma }}
+            {% else %}
+              {{ stat.value|intcomma }}
+            {% endif %}
+          </div>
+          <div class="stat-label">{{ stat.label }}</div>
+          <div class="small text-muted">{{ stat.hint }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- Pesanan terbaru -->
+  <div class="col-lg-7">
+    <div class="card-soft h-100">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-cart-check me-2 text-warning"></i>Pesanan Terbaru</h2>
+          <a href="{% url 'pages:kelola_bookings' %}" class="small text-decoration-none">Lihat semua</a>
+        </div>
+
+        {% if recent_bookings %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Pemesan</th>
+                <th>Acara</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for booking in recent_bookings %}
+              <tr>
+                <td class="fw-semibold">{{ booking.booking_code }}</td>
+                <td>{{ booking.customer.get_full_name|default:booking.customer.username }}</td>
+                <td class="small text-muted">
+                  {{ booking.event_start_at|date:'d M Y H:i' }}<br>
+                  <i class="bi bi-geo-alt"></i> {{ booking.event_location|truncatechars:32 }}
+                </td>
+                <td>
+                  <span class="badge
+                    {% if booking.status == 'completed' %}text-bg-success
+                    {% elif booking.status == 'confirmed' %}text-bg-primary
+                    {% elif booking.status == 'cancelled' %}text-bg-secondary
+                    {% else %}text-bg-warning{% endif %}">
+                    {{ booking.get_status_display }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-cart-x"></i>
+          Belum ada pesanan masuk.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Pembayaran menunggu -->
+  <div class="col-lg-5">
+    <div class="card-soft h-100">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-credit-card me-2 text-warning"></i>Menunggu Verifikasi</h2>
+          <a href="{% url 'pages:kelola_payments' %}?status=pending" class="small text-decoration-none">Buka</a>
+        </div>
+
+        {% if pending_payments %}
+        <ul class="timeline mb-0">
+          {% for payment in pending_payments %}
+          <li>
+            <div class="d-flex justify-content-between gap-2">
+              <div>
+                <div class="fw-semibold">{{ payment.payment_code }}</div>
+                <div class="small text-muted">
+                  {{ payment.booking.booking_code }} —
+                  {{ payment.booking.customer.get_full_name|default:payment.booking.customer.username }}
+                </div>
+                <div class="time">
+                  {{ payment.get_method_display }} · {{ payment.get_payment_type_display }}
+                </div>
+              </div>
+              <div class="text-end">
+                <div class="fw-bold">Rp{{ payment.amount|floatformat:0|intcomma }}</div>
+                <div class="time">{{ payment.created_at|date:'d M H:i' }}</div>
+              </div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-check2-circle"></i>
+          Tidak ada pembayaran yang menunggu.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Aksi cepat -->
+<div class="row g-3 mt-1">
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'pages:kelola_services' %}" class="card-soft d-block text-decoration-none p-3 text-center">
+      <i class="bi bi-journal-text fs-4 text-warning"></i>
+      <div class="fw-semibold small mt-1">Tambah Layanan</div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'pages:kelola_schedules' %}" class="card-soft d-block text-decoration-none p-3 text-center">
+      <i class="bi bi-calendar3 fs-4 text-warning"></i>
+      <div class="fw-semibold small mt-1">Atur Jadwal</div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'pages:kelola_reports' %}" class="card-soft d-block text-decoration-none p-3 text-center">
+      <i class="bi bi-graph-up fs-4 text-warning"></i>
+      <div class="fw-semibold small mt-1">Buat Laporan</div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'pages:kelola_users' %}" class="card-soft d-block text-decoration-none p-3 text-center">
+      <i class="bi bi-people fs-4 text-warning"></i>
+      <div class="fw-semibold small mt-1">Kelola Pengguna</div>
+    </a>
+  </div>
+</div>
+{% endblock %}

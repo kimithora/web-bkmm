@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Ringkasan pesanan -->
+  <div class="col-lg-7">
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-receipt me-2 text-warning"></i>Ringkasan Pesanan</span>
+        <span class="badge
+          {% if booking.status == 'completed' %}text-bg-success
+          {% elif booking.status == 'confirmed' %}text-bg-primary
+          {% elif booking.status == 'cancelled' %}text-bg-secondary
+          {% else %}text-bg-warning{% endif %}">
+          {{ booking.get_status_display }}
+        </span>
+      </div>
+      <div class="card-body">
+        <dl class="row small">
+          <dt class="col-4">Kode booking</dt><dd class="col-8 fw-semibold">{{ booking.booking_code }}</dd>
+          <dt class="col-4">Waktu acara</dt>
+          <dd class="col-8">
+            {{ booking.event_start_at|date:'d M Y H:i' }}
+            {% if booking.event_end_at %}<br>s/d {{ booking.event_end_at|date:'d M Y H:i' }}{% endif %}
+          </dd>
+          <dt class="col-4">Lokasi</dt><dd class="col-8">{{ booking.event_location }}</dd>
+          <dt class="col-4">Catatan</dt><dd class="col-8">{{ booking.notes|default:'—' }}</dd>
+          <dt class="col-4">Dibuat</dt><dd class="col-8">{{ booking.created_at|date:'d M Y H:i' }}</dd>
+        </dl>
+
+        <h3 class="h6 fw-bold mt-3">Item</h3>
+        <ul class="list-group list-group-flush">
+          {% for item in booking.items.all %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>
+              {{ item.quantity }}× {{ item.item_name }}
+              <span class="small text-muted d-block">Rp{{ item.unit_price|floatformat:0|intcomma }} / unit</span>
+            </span>
+            <span class="fw-semibold">Rp{{ item.subtotal|floatformat:0|intcomma }}</span>
+          </li>
+          {% endfor %}
+          <li class="list-group-item px-0 d-flex justify-content-between bg-light">
+            <span class="fw-bold">Total</span>
+            <span class="fw-bold">Rp{{ booking.total_price|floatformat:0|intcomma }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Riwayat status -->
+    <div class="card-soft">
+      <div class="card-body">
+        <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history me-2 text-warning"></i>Riwayat Status</h2>
+        <ul class="timeline mb-0">
+          {% for entry in history %}
+          <li>
+            <div class="fw-semibold small">{{ entry.get_status_display }}</div>
+            <div class="time">
+              {{ entry.changed_at|date:'d M Y H:i' }}
+              {% if entry.changed_by %} — {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}{% endif %}
+            </div>
+            {% if entry.note %}<div class="small">{{ entry.note }}</div>{% endif %}
+          </li>
+          {% empty %}
+          <li class="small text-muted">Belum ada riwayat status.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pembayaran -->
+  <div class="col-lg-5">
+    <div class="card-soft mb-4">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 fw-bold mb-0"><i class="bi bi-wallet2 me-2 text-warning"></i>Pembayaran</h2>
+          <span class="fw-bold text-danger">Sisa Rp{{ sisa_bayar|floatformat:0|intcomma }}</span>
+        </div>
+
+        {% if payments %}
+        <ul class="list-group list-group-flush mb-3">
+          {% for payment in payments %}
+          <li class="list-group-item px-0">
+            <div class="d-flex justify-content-between">
+              <div>
+                <div class="fw-semibold small">{{ payment.payment_code }}</div>
+                <div class="small text-muted">
+                  {{ payment.get_payment_type_display }} · {{ payment.get_method_display }}
+                </div>
+                <div class="time">{{ payment.paid_at|date:'d M Y H:i'|default:payment.created_at|date:'d M Y H:i' }}</div>
+              </div>
+              <div class="text-end">
+                <div class="fw-bold">Rp{{ payment.amount|floatformat:0|intcomma }}</div>
+                <span class="badge
+                  {% if payment.status == 'verified' %}text-bg-success
+                  {% elif payment.status == 'pending' %}text-bg-warning
+                  {% elif payment.status == 'rejected' %}text-bg-danger
+                  {% else %}text-bg-secondary{% endif %}">
+                  {{ payment.get_status_display }}
+                </span>
+              </div>
+            </div>
+            {% if payment.proof_image %}
+              <a href="{{ payment.proof_image.url }}" target="_blank" class="small">
+                <i class="bi bi-image me-1"></i>Lihat bukti
+              </a>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-muted">Belum ada pembayaran untuk pesanan ini.</p>
+        {% endif %}
+
+        {% if booking.status == 'pending' or booking.status == 'confirmed' %}
+        <h3 class="h6 fw-bold mt-3">Kirim Bukti Pembayaran</h3>
+        <form method="post" action="{% url 'pages:order_detail' pk=booking.pk %}"
+              enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label" for="id_amount">Jumlah (Rp)</label>
+              <input type="text" class="form-control" id="id_amount" name="amount"
+                     placeholder="{{ sisa_bayar|floatformat:0 }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_type">Jenis</label>
+              <select class="form-select" id="id_type" name="payment_type">
+                {% for value, label in payment_types %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_method">Metode</label>
+              <select class="form-select" id="id_method" name="method">
+                {% for value, label in payment_methods %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_proof">Bukti (gambar)</label>
+              <input type="file" class="form-control" id="id_proof" name="proof_image"
+                     accept="image/*" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="id_pay_notes">Catatan</label>
+              <input type="text" class="form-control" id="id_pay_notes" name="notes"
+                     placeholder="Opsional">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100 mt-3">
+            <i class="bi bi-upload me-1"></i> Kirim Bukti
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <a href="{% url 'pages:order_list' %}" class="btn btn-outline-secondary w-100">
+      <i class="bi bi-arrow-left me-1"></i> Kembali ke Pesanan Saya
+    </a>
+  </div>
+</div>
+{% endblock %}

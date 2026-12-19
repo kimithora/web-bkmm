@@ -1,0 +1,35 @@
+"""Routing halaman web WEB-BKMM (server-rendered Django template)."""
+
+from django.urls import path
+
+from . import views_auth, views_customer, views_kelola
+
+app_name = 'pages'
+
+urlpatterns = [
+    # --- Publik & autentikasi ---
+    path('', views_auth.home, name='home'),
+    path('login/', views_auth.login_page, name='login'),
+    path('logout/', views_auth.logout_page, name='logout'),
+    path('register/', views_auth.register_page, name='register'),
+    path('register/verify/', views_auth.verify_page, name='verify'),
+
+    # --- Pelanggan ---
+    path('catalog/', views_customer.catalog, name='catalog'),
+    path('booking/', views_customer.booking_create, name='booking_create'),
+    path('orders/', views_customer.order_list, name='order_list'),
+    path('orders/<int:pk>/', views_customer.order_detail, name='order_detail'),
+    path('profile/', views_customer.profile, name='profile'),
+
+    # --- Panel kelola (staf) ---
+    path('kelola/', views_kelola.dashboard, name='kelola_dashboard'),
+    path('kelola/layanan/', views_kelola.services, name='kelola_services'),
+    path('kelola/paket/', views_kelola.packages, name='kelola_packages'),
+    path('kelola/pesanan/', views_kelola.bookings, name='kelola_bookings'),
+    path('kelola/jadwal/', views_kelola.schedules, name='kelola_schedules'),
+    path('kelola/inventaris/', views_kelola.inventory, name='kelola_inventory'),
+    path('kelola/pembayaran/', views_kelola.payments, name='kelola_payments'),
+    path('kelola/galeri/', views_kelola.galleries, name='kelola_galleries'),
+    path('kelola/laporan/', views_kelola.reports, name='kelola_reports'),
+    path('kelola/pengguna/', views_kelola.users, name='kelola_users'),
+]

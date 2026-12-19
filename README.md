@@ -4,7 +4,7 @@
 
 *“Sakali Aie Gadang, Sakali Tapian Baraliah.”*
 
-Proyek ini memisahkan backend Django (REST API) dan frontend statis (HTML, CSS, JavaScript, Bootstrap 5) dalam satu repository.
+Proyek ini memisahkan backend Django (REST API + halaman web server-rendered) dalam satu repository.
 
 ## Daftar Isi
 
@@ -33,7 +33,7 @@ Sudah diimplementasikan (backend):
 - Migrasi awal kesembilan aplikasi sudah dibuat dan dijalankan (`makemigrations` + `migrate`); database lokal terisi akun demo lewat `python manage.py seed_demo_users` (khusus development).
 - Pemeriksaan konfigurasi Django berhasil (`manage.py check`) dan 31 test otomatis lolos (jalankan dari folder `backend`: `python manage.py test`).
 
-Frontend masih berupa halaman dasar `index.html`; integrasi halaman frontend ke API backend adalah tahap berikutnya.
+Seluruh halaman website (beranda, auth, katalog, pesanan, profil, dan panel kelola staf) sudah berupa **Django template** yang diserve oleh backend dengan data dari database — tidak ada lagi folder frontend statis.
 
 > **Penting:** Akun demo hasil `seed_demo_users` hanya untuk development lokal. Untuk production, buat akun lewat `createsuperuser` dan endpoint manajemen user (khusus superadmin).
 
@@ -91,20 +91,10 @@ web-bkmm/
 │   ├── inventory/              # kategori, barang, reservasi
 │   ├── payments/               # pembayaran dan bukti pembayaran
 │   ├── galleries/              # galeri kegiatan
-│   └── reports/                # laporan operasional
-│
-├── frontend/
-│   ├── index.html
-│   ├── pages/
-│   │   ├── auth/               # halaman login/registrasi (tahap berikutnya)
-│   │   ├── customer/           # halaman pelanggan (tahap berikutnya)
-│   │   └── admin/              # halaman dashboard admin (tahap berikutnya)
-│   ├── components/             # komponen tampilan bersama
-│   └── assets/
-│       ├── css/style.css
-│       ├── js/main.js
-│       ├── images/
-│       └── icons/
+│   ├── reports/                # laporan operasional
+│   ├── pages/                  # view halaman web (server-rendered)
+│   ├── templates/              # base.html + halaman auth/customer/kelola
+│   └── static/                 # CSS & JS layout aplikasi
 │
 ├── .gitignore
 ├── README.md
@@ -337,15 +327,7 @@ cd backend
 python manage.py runserver 8100
 ```
 
-Buka [http://127.0.0.1:8100/](http://127.0.0.1:8100/?utm_source=chatgpt.com).
-
-Untuk melihat scaffold frontend secara terpisah, dari folder root jalankan:
-
-```powershell
-python -m http.server 5500 --directory frontend
-```
-
-Lalu buka [http://127.0.0.1:5500/](http://127.0.0.1:5500/?utm_source=chatgpt.com).
+Buka [http://127.0.0.1:8100/](http://127.0.0.1:8100/?utm_source=chatgpt.com) — halaman website langsung tampil (login: `superadmin/SuperAdmin123!` untuk panel kelola, `clientdemo/Client12345!` untuk halaman pelanggan). REST API tetap tersedia di `http://127.0.0.1:8100/api/`.
 
 ### Pemeriksaan Konfigurasi
 

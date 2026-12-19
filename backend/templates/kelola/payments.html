@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Pembayaran — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<!-- Ringkasan -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card-soft">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+        <div>
+          <div class="stat-value">{{ total_pending }}</div>
+          <div class="stat-label">Menunggu verifikasi</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-soft">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+        <div>
+          <div class="stat-value">Rp{{ total_verified|floatformat:0|intcomma }}</div>
+          <div class="stat-label">Terverifikasi</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if detail %}
+<!-- Bukti pembayaran terpilih -->
+<div class="card-soft mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-receipt me-2 text-warning"></i>Bukti {{ detail.payment_code }}</span>
+    <a href="{% url 'pages:kelola_payments' %}" class="btn btn-outline-secondary btn-sm">Tutup</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-4">
+      <div class="col-md-5">
+        {% if detail.proof_image %}
+          <img src="{{ detail.proof_image.url }}" alt="Bukti pembayaran {{ detail.payment_code }}"
+               class="img-fluid rounded border">
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-image"></i>
+            Tidak ada bukti gambar terunggah.
+          </div>
+        {% endif %}
+      </div>
+      <div class="col-md-7">
+        <dl class="row mb-0 small">
+          <dt class="col-5">Kode pembayaran</dt><dd class="col-7">{{ detail.payment_code }}</dd>
+          <dt class="col-5">Booking</dt><dd class="col-7">{{ detail.booking.booking_code }}</dd>
+          <dt class="col-5">Pemesan</dt>
+          <dd class="col-7">{{ detail.booking.customer.get_full_name|default:detail.booking.customer.username }}</dd>
+          <dt class="col-5">Jumlah</dt><dd class="col-7 fw-bold">Rp{{ detail.amount|floatformat:0|intcomma }}</dd>
+          <dt class="col-5">Jenis / metode</dt>
+          <dd class="col-7">{{ detail.get_payment_type_display }} · {{ detail.get_method_display }}</dd>
+          <dt class="col-5">Dibayarkan</dt><dd class="col-7">{{ detail.paid_at|date:'d M Y H:i'|default:'—' }}</dd>
+          <dt class="col-5">Status</dt><dd class="col-7">{{ detail.get_status_display }}</dd>
+          <dt class="col-5">Catatan</dt><dd class="col-7">{{ detail.notes|default:'—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Filter -->
+<div class="card-soft mb-4">
+  <div class="card-body">
+    <form class="filter-bar" method="get" action="{% url 'pages:kelola_payments' %}">
+      <div style="min-width: 220px;">
+        <label class="form-label" for="id_status">Status</label>
+        <select class="form-select" id="id_status" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-gold" type="submit"><i class="bi bi-funnel me-1"></i> Terapkan</button>
+      <a href="{% url 'pages:kelola_payments' %}" class="btn btn-outline-secondary">Reset</a>
+    </form>
+  </div>
+</div>
+
+<!-- Daftar pembayaran -->
+<div class="card-soft">
+  <div class="card-body">
+    <div class="card-title-row">
+      <h2><i class="bi bi-credit-card me-2 text-warning"></i>Daftar Pembayaran</h2>
+    </div>
+
+    {% if payments %}
+    <div class="table-responsive">
+      <table class="table table-soft align-middle">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Booking</th>
+            <th>Jumlah</th>
+            <th>Jenis / Metode</th>
+            <th>Status</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for payment in payments %}
+          <tr>
+            <td class="fw-semibold">
+              {{ payment.payment_code }}
+              <div class="small text-muted">{{ payment.created_at|date:'d M Y H:i' }}</div>
+            </td>
+            <td class="small">
+              {{ payment.booking.booking_code }}<br>
+              <span class="text-muted">{{ payment.booking.customer.username }}</span>
+            </td>
+            <td class="fw-semibold">Rp{{ payment.amount|floatformat:0|intcomma }}</td>
+            <td class="small">
+              {{ payment.get_payment_type_display }}<br>
+              <span class="text-muted">{{ payment.get_method_display }}</span>
+            </td>
+            <td>
+              <span class="badge
+                {% if payment.status == 'verified' %}text-bg-success
+                {% elif payment.status == 'pending' %}text-bg-warning
+                {% elif payment.status == 'rejected' %}text-bg-danger
+                {% else %}text-bg-secondary{% endif %}">
+                {{ payment.get_status_display }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'pages:kelola_payments' %}?detail={{ payment.pk }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                 class="btn btn-outline-dark btn-sm" title="Lihat bukti">
+                <i class="bi bi-eye"></i>
+              </a>
+
+              {% if payment.status == 'pending' %}
+              <form method="post" action="{% url 'pages:kelola_payments' %}" class="d-inline"
+                    onsubmit="return confirm('Verifikasi pembayaran {{ payment.payment_code|escapejs }}?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="verify">
+                <input type="hidden" name="pk" value="{{ payment.pk }}">
+                <button type="submit" class="btn btn-outline-success btn-sm" title="Verifikasi">
+                  <i class="bi bi-check2"></i>
+                </button>
+              </form>
+              <form method="post" action="{% url 'pages:kelola_payments' %}" class="d-inline"
+                    onsubmit="return confirm('Tolak pembayaran {{ payment.payment_code|escapejs }}?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+                <input type="hidden" name="pk" value="{{ payment.pk }}">
+                <input type="hidden" name="reason" value="Bukti tidak sesuai.">
+                <button type="submit" class="btn btn-outline-danger btn-sm" title="Tolak">
+                  <i class="bi bi-x"></i>
+                </button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="bi bi-credit-card"></i>
+      Tidak ada pembayaran{% if status_filter %} dengan status terpilih{% endif %}.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

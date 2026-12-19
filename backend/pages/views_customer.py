@@ -1,0 +1,309 @@
+"""Halaman pelanggan: katalog, pemesanan, daftar/detail pesanan, profil."""
+
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime, parse_date
+from django.views.decorators.http import require_http_methods
+
+from accounts.serializers import ChangePasswordSerializer, UpdateMeSerializer
+from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory
+from bookings.services import change_booking_status
+from packages.models import ServicePackage
+from payments.models import Payment, PaymentMethod, PaymentType
+from services.models import Service, ServiceCategory
+
+from .decorators import customer_page, login_required_page
+
+
+def _aware(value):
+    """String datetime dari <input type=datetime-local> -> datetime aware."""
+    parsed = parse_datetime(value or '')
+    if parsed is None:
+        return None
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+    return parsed
+
+
+# --------------------------------------------------------------------- #
+# Katalog
+# --------------------------------------------------------------------- #
+
+def catalog(request):
+    query = request.GET.get('q', '').strip()
+    category_id = request.GET.get('category', '')
+
+    services = Service.objects.filter(is_active=True).select_related('category')
+    if query:
+        services = services.filter(
+            Q(name__icontains=query)
+            | Q(description__icontains=query)
+            | Q(category__name__icontains=query)
+        )
+    if category_id:
+        services = services.filter(category_id=category_id)
+
+    packages = ServicePackage.objects.filter(is_active=True)
+    if query:
+        packages = packages.filter(
+            Q(name__icontains=query) | Q(description__icontains=query)
+        )
+
+    return render(request, 'customer/catalog.html', {
+        'page_title': 'Katalog Layanan',
+        'page_subtitle': 'Pilih layanan atau paket yang ingin Anda pesan.',
+        'services': services,
+        'packages': packages,
+        'categories': ServiceCategory.objects.all(),
+        'query': query,
+        'active_category': category_id,
+    })
+
+
+# --------------------------------------------------------------------- #
+# Pemesanan
+# --------------------------------------------------------------------- #
+
+@customer_page
+@require_http_methods(['GET', 'POST'])
+def booking_create(request):
+    services = Service.objects.filter(is_active=True).select_related('category')
+    packages = ServicePackage.objects.filter(is_active=True)
+
+    if request.method == 'POST':
+        source_type = request.POST.get('source_type', 'service')
+        source_id = request.POST.get('source_id', '')
+        quantity_raw = request.POST.get('quantity', '1')
+        start_raw = request.POST.get('event_start_at', '')
+        end_raw = request.POST.get('event_end_at', '')
+        location = request.POST.get('event_location', '').strip()
+        notes = request.POST.get('notes', '').strip()
+
+        errors = []
+
+        source = None
+        if source_type == 'package':
+            source = packages.filter(pk=source_id).first() if source_id else None
+            source_label = 'paket'
+        else:
+            source = services.filter(pk=source_id).first() if source_id else None
+            source_label = 'layanan'
+        if source is None:
+            errors.append(f'Pilih {source_label} yang ingin dipesan.')
+
+        try:
+            quantity = max(1, int(quantity_raw or 1))
+        except ValueError:
+            quantity = 1
+            errors.append('Jumlah harus berupa angka.')
+
+        start_at = _aware(start_raw)
+        if start_at is None:
+            errors.append('Tanggal & waktu mulai acara wajib diisi.')
+
+        end_at = _aware(end_raw) if end_raw else None
+        if end_raw and end_at is None:
+            errors.append('Format waktu selesai tidak valid.')
+        if start_at and end_at and end_at <= start_at:
+            errors.append('Waktu selesai harus setelah waktu mulai.')
+
+        if not location:
+            errors.append('Lokasi acara wajib diisi.')
+
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            booking = Booking.objects.create(
+                customer=request.user,
+                status=BookingStatus.PENDING,
+                event_start_at=start_at,
+                event_end_at=end_at,
+                event_location=location,
+                notes=notes,
+            )
+            item = BookingItem.objects.create(
+                booking=booking,
+                service=source if source_type != 'package' else None,
+                package=source if source_type == 'package' else None,
+                quantity=quantity,
+            )
+            booking.total_price = item.subtotal
+            booking.save(update_fields=['total_price', 'updated_at'])
+            BookingStatusHistory.objects.create(
+                booking=booking,
+                status=BookingStatus.PENDING,
+                note='Pesanan dibuat oleh pelanggan.',
+                changed_by=request.user,
+            )
+            messages.success(
+                request,
+                f'Pesanan {booking.booking_code} berhasil dikirim. '
+                'Menunggu konfirmasi dari BKMM.',
+            )
+            return redirect('pages:order_detail', pk=booking.pk)
+
+    # Prefill dari tautan "Pesan" pada katalog.
+    prefill = request.GET.get('service') or request.POST.get('source_id') or ''
+    prefill_type = 'package' if request.GET.get('package') else 'service'
+    if request.GET.get('package'):
+        prefill = request.GET.get('package')
+
+    return render(request, 'customer/booking.html', {
+        'page_title': 'Formulir Pemesanan',
+        'page_subtitle': 'Isi data berikut untuk mengajukan pesanan layanan.',
+        'services': services,
+        'packages': packages,
+        'prefill': prefill,
+        'prefill_type': prefill_type,
+        'source_type': request.POST.get('source_type', prefill_type),
+        'source_id': request.POST.get('source_id', prefill),
+        'form_values': request.POST,
+    })
+
+
+# --------------------------------------------------------------------- #
+# Pesanan saya
+# --------------------------------------------------------------------- #
+
+@customer_page
+@require_http_methods(['GET'])
+def order_list(request):
+    bookings = Booking.objects.filter(customer=request.user).prefetch_related('items')
+    status_filter = request.GET.get('status', '')
+    if status_filter:
+        bookings = bookings.filter(status=status_filter)
+
+    return render(request, 'customer/orders.html', {
+        'page_title': 'Pesanan Saya',
+        'page_subtitle': 'Pantau status pesanan dan pembayaran Anda.',
+        'bookings': bookings,
+        'status_filter': status_filter,
+        'status_choices': BookingStatus.choices,
+    })
+
+
+@customer_page
+@require_http_methods(['GET', 'POST'])
+def order_detail(request, pk):
+    booking = get_object_or_404(
+        Booking.objects.prefetch_related('items', 'payments', 'status_histories'),
+        pk=pk,
+        customer=request.user,
+    )
+
+    if request.method == 'POST':
+        amount_raw = request.POST.get('amount', '').strip()
+        payment_type = request.POST.get('payment_type', PaymentType.DP)
+        method = request.POST.get('method', PaymentMethod.TRANSFER)
+        proof = request.FILES.get('proof_image')
+        notes = request.POST.get('notes', '').strip()
+
+        try:
+            amount = Decimal(amount_raw.replace(',', ''))
+            if amount <= 0:
+                raise InvalidOperation
+        except (InvalidOperation, AttributeError):
+            messages.error(request, 'Jumlah pembayaran harus lebih dari 0.')
+            return redirect('pages:order_detail', pk=booking.pk)
+
+        if payment_type not in PaymentType.values:
+            messages.error(request, 'Jenis pembayaran tidak valid.')
+            return redirect('pages:order_detail', pk=booking.pk)
+        if method not in PaymentMethod.values:
+            messages.error(request, 'Metode pembayaran tidak valid.')
+            return redirect('pages:order_detail', pk=booking.pk)
+        if proof is None:
+            messages.error(request, 'Bukti pembayaran wajib diunggah.')
+            return redirect('pages:order_detail', pk=booking.pk)
+
+        Payment.objects.create(
+            booking=booking,
+            amount=amount,
+            payment_type=payment_type,
+            method=method,
+            proof_image=proof,
+            paid_at=timezone.now(),
+            notes=notes,
+        )
+        messages.success(
+            request,
+            'Bukti pembayaran terkirim. Menunggu verifikasi dari BKMM.',
+        )
+        return redirect('pages:order_detail', pk=booking.pk)
+
+    return render(request, 'customer/order_detail.html', {
+        'page_title': f'Pesanan {booking.booking_code}',
+        'page_subtitle': booking.get_status_display(),
+        'booking': booking,
+        'payments': booking.payments.all(),
+        'history': booking.status_histories.select_related('changed_by'),
+        'payment_types': PaymentType.choices,
+        'payment_methods': PaymentMethod.choices,
+        'sisa_bayar': booking.total_price - sum(
+            (p.amount for p in booking.payments.all() if p.status == 'verified'),
+            Decimal('0'),
+        ),
+    })
+
+
+# --------------------------------------------------------------------- #
+# Profil
+# --------------------------------------------------------------------- #
+
+@login_required_page
+@require_http_methods(['GET', 'POST'])
+def profile(request):
+    user = request.user
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'profile')
+
+        if action == 'password':
+            serializer = ChangePasswordSerializer(
+                data=request.POST, context={'request': request}
+            )
+            if serializer.is_valid():
+                user.set_password(serializer.validated_data['new_password'])
+                user.save()
+                messages.success(request, 'Password berhasil diubah.')
+                return redirect('pages:profile')
+            for _field, errors in serializer.errors.items():
+                for error in errors:
+                    messages.error(request, error)
+            return redirect('pages:profile')
+
+        # Perbarui profil (email, nama, telepon, alamat, kampus).
+        data = {
+            'email': request.POST.get('email', ''),
+            'first_name': request.POST.get('first_name', ''),
+            'last_name': request.POST.get('last_name', ''),
+            'phone': request.POST.get('phone', ''),
+            'address': request.POST.get('address', ''),
+            'campus_name': request.POST.get('campus_name', ''),
+            'birth_date': request.POST.get('birth_date') or None,
+        }
+        serializer = UpdateMeSerializer(
+            data=data, instance=user, context={'request': request}
+        )
+        if serializer.is_valid():
+            serializer.save()
+            messages.success(request, 'Profil berhasil diperbarui.')
+            return redirect('pages:profile')
+        for _field, errors in serializer.errors.items():
+            for error in errors:
+                messages.error(request, error)
+        return redirect('pages:profile')
+
+    return render(request, 'customer/profile.html', {
+        'page_title': 'Profil Saya',
+        'page_subtitle': 'Kelola data akun dan password Anda.',
+        'profile_obj': user.profile,
+        'birth_date_value': (
+            user.profile.birth_date.isoformat() if user.profile.birth_date else ''
+        ),
+    })

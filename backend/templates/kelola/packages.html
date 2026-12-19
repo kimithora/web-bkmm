@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Paket — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-plus-square me-2 text-warning"></i>
+        {% if editing %}Ubah Paket{% else %}Tambah Paket{% endif %}
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'pages:kelola_packages' %}">
+          {% csrf_token %}
+          {% if editing %}<input type="hidden" name="pk" value="{{ editing.pk }}">{% endif %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_name">Nama paket</label>
+            <input type="text" class="form-control" id="id_name" name="name" required
+                   value="{{ editing.name|default:'' }}" placeholder="mis. Paket Panggung Pentas">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_description">Deskripsi</label>
+            <textarea class="form-control" id="id_description" name="description" rows="3"
+                      placeholder="Isi paket berisi apa saja">{{ editing.description|default:'' }}</textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="id_price">Harga (Rp)</label>
+              <input type="text" class="form-control" id="id_price" name="price" required
+                     value="{{ editing.price|floatformat:0|default:'' }}" placeholder="7500000">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_duration">Durasi (menit)</label>
+              <input type="number" class="form-control" id="id_duration" name="duration_minutes" min="0"
+                     value="{{ editing.duration_minutes|default:'' }}">
+            </div>
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="is_active" id="id_active"
+                   {% if not editing or editing.is_active %}checked{% endif %}>
+            <label class="form-check-label small" for="id_active">Tampil di katalog (aktif)</label>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100">
+            <i class="bi bi-save me-1"></i>
+            {% if editing %}Simpan Perubahan{% else %}Tambah Paket{% endif %}
+          </button>
+          {% if editing %}
+            <a href="{% url 'pages:kelola_packages' %}" class="btn btn-outline-secondary w-100 mt-2">Batal ubah</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-soft">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-box-seam me-2 text-warning"></i>Daftar Paket</h2>
+          <form class="d-flex gap-2" method="get" action="{% url 'pages:kelola_packages' %}">
+            <input type="search" class="form-control form-control-sm" name="q"
+                   placeholder="Cari paket…" value="{{ query }}">
+            <button class="btn btn-outline-dark btn-sm" type="submit">Cari</button>
+          </form>
+        </div>
+
+        {% if packages %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Paket</th>
+                <th>Isi</th>
+                <th>Harga</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for package in packages %}
+              <tr>
+                <td class="fw-semibold">{{ package.name }}</td>
+                <td class="small text-muted">
+                  {% for item in package.items.all %}
+                    {{ item.service.name }}{% if not forloop.last %}, {% endif %}
+                  {% empty %}
+                    —
+                  {% endfor %}
+                </td>
+                <td class="fw-semibold">Rp{{ package.price|floatformat:0|intcomma }}</td>
+                <td>
+                  <span class="badge {% if package.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                    {% if package.is_active %}Aktif{% else %}Nonaktif{% endif %}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'pages:kelola_packages' %}?edit={{ package.pk }}"
+                     class="btn btn-outline-dark btn-sm" title="Ubah">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <form method="post" action="{% url 'pages:kelola_packages' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="pk" value="{{ package.pk }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Toggle status">
+                      <i class="bi bi-{% if package.is_active %}pause{% else %}play{% endif %}"></i>
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'pages:kelola_packages' %}" class="d-inline"
+                        onsubmit="return confirm('Hapus paket {{ package.name|escapejs }}?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="pk" value="{{ package.pk }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-box-seam"></i>
+          Belum ada paket{% if query %} untuk pencarian "{{ query }}"{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

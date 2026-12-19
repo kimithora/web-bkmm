@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Masuk — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="card-soft auth-card">
+  <div class="card-body">
+    <form method="post" action="{% url 'pages:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+      {% csrf_token %}
+
+      <div class="mb-3">
+        <label for="id_username_or_email" class="form-label">Username atau Email</label>
+        <input type="text" class="form-control" id="id_username_or_email"
+               name="username_or_email" placeholder="mis. clientdemo"
+               autocomplete="username" autofocus required>
+      </div>
+
+      <div class="mb-3">
+        <label for="id_password" class="form-label">Password</label>
+        <input type="password" class="form-control" id="id_password"
+               name="password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn btn-gold w-100 btn-lg">
+        <i class="bi bi-box-arrow-in-right me-1"></i> Masuk
+      </button>
+    </form>
+
+    <hr class="my-4">
+
+    <p class="small text-center text-muted mb-0">
+      Belum punya akun?
+      <a href="{% url 'pages:register' %}" class="fw-semibold text-decoration-none">Daftar sekarang</a>
+    </p>
+
+    <div class="alert alert-secondary small mt-3 mb-0" role="note">
+      <strong>Akun demo (development):</strong><br>
+      <code>superadmin / SuperAdmin123!</code><br>
+      <code>adminbkmm / AdminBKMM123!</code><br>
+      <code>clientdemo / Client12345!</code>
+    </div>
+  </div>
+</div>
+{% endblock %}

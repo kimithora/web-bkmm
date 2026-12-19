@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}Daftar — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="card-soft auth-card" style="max-width: 640px;">
+  <div class="card-body">
+    {% if form_global %}
+      <div class="alert alert-danger" role="alert">{{ form_global|first }}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'pages:register' %}" novalidate>
+      {% csrf_token %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="id_first_name" class="form-label">Nama Depan</label>
+          <input type="text" class="form-control {% if form_errors.first_name %}is-invalid{% endif %}"
+                 id="id_first_name" name="first_name" autocomplete="given-name"
+                 value="{{ form_values.first_name|default:'' }}" required>
+          {% if form_errors.first_name %}<div class="invalid-feedback">{{ form_errors.first_name|first }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label for="id_last_name" class="form-label">Nama Belakang</label>
+          <input type="text" class="form-control {% if form_errors.last_name %}is-invalid{% endif %}"
+                 id="id_last_name" name="last_name" autocomplete="family-name"
+                 value="{{ form_values.last_name|default:'' }}" required>
+          {% if form_errors.last_name %}<div class="invalid-feedback">{{ form_errors.last_name|first }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_username" class="form-label">Username</label>
+          <input type="text" class="form-control {% if form_errors.username %}is-invalid{% endif %}"
+                 id="id_username" name="username" autocomplete="username"
+                 value="{{ form_values.username|default:'' }}" required>
+          {% if form_errors.username %}<div class="invalid-feedback">{{ form_errors.username|first }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label for="id_email" class="form-label">Email</label>
+          <input type="email" class="form-control {% if form_errors.email %}is-invalid{% endif %}"
+                 id="id_email" name="email" autocomplete="email"
+                 value="{{ form_values.email|default:'' }}" required>
+          {% if form_errors.email %}<div class="invalid-feedback">{{ form_errors.email|first }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_phone" class="form-label">No. Telepon</label>
+          <input type="tel" class="form-control {% if form_errors.phone %}is-invalid{% endif %}"
+                 id="id_phone" name="phone" autocomplete="tel" placeholder="08xxxxxxxxxx"
+                 value="{{ form_values.phone|default:'' }}">
+          {% if form_errors.phone %}<div class="invalid-feedback">{{ form_errors.phone|first }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label for="id_role" class="form-label">Saya mendaftar sebagai</label>
+          <select class="form-select" id="id_role" name="role">
+            {% for value, label in role_choices %}
+              <option value="{{ value }}" {% if form_values.role == value %}selected{% elif not form_values.role and value == 'client' %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12" id="campusWrap" {% if form_values.role != 'pic_kampus' %}hidden{% endif %}>
+          <label for="id_campus_name" class="form-label">Nama Kampus</label>
+          <input type="text" class="form-control {% if form_errors.campus_name %}is-invalid{% endif %}"
+                 id="id_campus_name" name="campus_name" placeholder="Wajib diisi untuk PIC Kampus"
+                 value="{{ form_values.campus_name|default:'' }}">
+          {% if form_errors.campus_name %}<div class="invalid-feedback">{{ form_errors.campus_name|first }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_password" class="form-label">Password</label>
+          <input type="password" class="form-control {% if form_errors.password %}is-invalid{% endif %}"
+                 id="id_password" name="password" autocomplete="new-password" required>
+          {% if form_errors.password %}
+            <div class="invalid-feedback d-block">
+              {% for pesan in form_errors.password %}{{ pesan }}<br>{% endfor %}
+            </div>
+          {% else %}
+            <div class="form-text">Minimal 8 karakter dan tidak boleh seluruh angka.</div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <label for="id_password2" class="form-label">Ulangi Password</label>
+          <input type="password" class="form-control" id="id_password2"
+                 name="password2" autocomplete="new-password" required>
+        </div>
+      </div>
+
+      <div class="form-check my-4">
+        <input class="form-check-input" type="checkbox" id="id_agree" required>
+        <label class="form-check-label small" for="id_agree">
+          Saya menyetujui syarat dan ketentuan layanan BKMM.
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-gold w-100 btn-lg" id="submitBtn">
+        <i class="bi bi-person-plus me-1"></i> Daftar
+      </button>
+    </form>
+
+    <hr class="my-4">
+
+    <p class="small text-center text-muted mb-0">
+      Sudah punya akun?
+      <a href="{% url 'pages:login' %}" class="fw-semibold text-decoration-none">Masuk</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var role = document.getElementById('id_role');
+    var wrap = document.getElementById('campusWrap');
+    var form = document.querySelector('form');
+    var submitBtn = document.getElementById('submitBtn');
+
+    function syncRole() {
+      wrap.hidden = role.value !== 'pic_kampus';
+    }
+    role.addEventListener('change', syncRole);
+    syncRole();
+
+    // Validasi ringan di sisi klien sebelum kirim ke server.
+    form.addEventListener('submit', function (event) {
+      var p1 = document.getElementById('id_password').value;
+      var p2 = document.getElementById('id_password2').value;
+      var agree = document.getElementById('id_agree').checked;
+
+      if (p1 !== p2) {
+        event.preventDefault();
+        alert('Konfirmasi password tidak sama.');
+        return;
+      }
+      if (role.value === 'pic_kampus' && !document.getElementById('id_campus_name').value.trim()) {
+        event.preventDefault();
+        alert('PIC kampus wajib mengisi nama kampus.');
+        return;
+      }
+      if (!agree) {
+        event.preventDefault();
+        alert('Anda harus menyetujui syarat dan ketentuan.');
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memproses...';
+    });
+  })();
+</script>
+{% endblock %}

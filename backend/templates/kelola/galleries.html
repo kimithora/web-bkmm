@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Galeri — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-plus-square me-2 text-warning"></i>Buat Album
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'pages:kelola_galleries' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_title">Judul album</label>
+            <input type="text" class="form-control" id="id_title" name="title" required
+                   placeholder="mis. Pentas Tahunan 2026">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_description">Deskripsi</label>
+            <textarea class="form-control" id="id_description" name="description" rows="3"></textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="id_date">Tanggal kegiatan</label>
+              <input type="date" class="form-control" id="id_date" name="activity_date">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_location">Lokasi</label>
+              <input type="text" class="form-control" id="id_location" name="location">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_cover">Sampul album</label>
+            <input type="file" class="form-control" id="id_cover" name="cover_image" accept="image/*">
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="is_published" id="id_published">
+            <label class="form-check-label small" for="id_published">Terbitkan langsung ke galeri publik</label>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100">
+            <i class="bi bi-save me-1"></i> Buat Album
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-soft mt-4">
+      <div class="card-body small text-muted">
+        <i class="bi bi-info-circle me-1"></i>
+        Total <strong>{{ total_images }}</strong> gambar tersimpan di seluruh album.
+        Tambahkan gambar lewat tombol <i class="bi bi-plus-circle"></i> pada kartu album.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-soft mb-4">
+      <div class="card-body">
+        <form class="filter-bar" method="get" action="{% url 'pages:kelola_galleries' %}">
+          <div class="flex-grow-1">
+            <label class="form-label" for="id_q">Pencarian</label>
+            <input type="search" class="form-control" id="id_q" name="q"
+                   placeholder="Judul album atau lokasi…" value="{{ query }}">
+          </div>
+          <button class="btn btn-gold" type="submit">Cari</button>
+          <a href="{% url 'pages:kelola_galleries' %}" class="btn btn-outline-secondary">Reset</a>
+        </form>
+      </div>
+    </div>
+
+    {% if albums %}
+    <div class="row g-3">
+      {% for album in albums %}
+      <div class="col-md-6">
+        <div class="card-soft h-100">
+          <div class="rounded-top overflow-hidden" style="aspect-ratio: 16 / 9;">
+            {% if album.cover_image %}
+              <img src="{{ album.cover_image.url }}" alt="{{ album.title }}"
+                   class="w-100 h-100" style="object-fit: cover;">
+            {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-light text-muted">
+                <i class="bi bi-image fs-2"></i>
+              </div>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <h3 class="h6 fw-bold mb-1">{{ album.title }}</h3>
+                <div class="small text-muted">
+                  {{ album.activity_date|date:'d M Y'|default:'tanpa tanggal' }}
+                  {% if album.location %} · <i class="bi bi-geo-alt"></i> {{ album.location }}{% endif %}
+                </div>
+              </div>
+              <span class="badge {% if album.is_published %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                {% if album.is_published %}Terbit{% else %}Arsip{% endif %}
+              </span>
+            </div>
+
+            <p class="small text-muted mb-2 mt-2">
+              {{ album.description|truncatewords:16|default:'Tidak ada deskripsi.' }}
+            </p>
+            <div class="small text-muted mb-2">
+              <i class="bi bi-images me-1"></i>{{ album.images.count }} gambar
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <form method="post" action="{% url 'pages:kelola_galleries' %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="pk" value="{{ album.pk }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                  <i class="bi bi-{% if album.is_published %}eye-slash{% else %}eye{% endif %} me-1"></i>
+                  {% if album.is_published %}Arsipkan{% else %}Terbitkan{% endif %}
+                </button>
+              </form>
+
+              <!-- Unggah gambar -->
+              <form method="post" action="{% url 'pages:kelola_galleries' %}"
+                    enctype="multipart/form-data" class="d-flex gap-1 flex-grow-1">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="image">
+                <input type="hidden" name="album_pk" value="{{ album.pk }}">
+                <input type="file" class="form-control form-control-sm" name="image" accept="image/*" required>
+                <button type="submit" class="btn btn-gold btn-sm" title="Tambah gambar">
+                  <i class="bi bi-plus-circle"></i>
+                </button>
+              </form>
+
+              <form method="post" action="{% url 'pages:kelola_galleries' %}" class="d-inline"
+                    onsubmit="return confirm('Hapus album {{ album.title|escapejs }} beserta isinya?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="pk" value="{{ album.pk }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card-soft">
+      <div class="card-body">
+        <div class="empty-state">
+          <i class="bi bi-images"></i>
+          Belum ada album{% if query %} untuk pencarian "{{ query }}"{% endif %}.
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Jadwal — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-plus-square me-2 text-warning"></i>
+        {% if editing %}Ubah Jadwal{% else %}Tambah Jadwal{% endif %}
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'pages:kelola_schedules' %}">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_group">Grup seniman</label>
+            <select class="form-select" id="id_group" name="group" required>
+              <option value="">— pilih grup —</option>
+              {% for group in groups %}
+                <option value="{{ group.pk }}"
+                  {% if editing and editing.group_id == group.pk %}selected{% endif %}>
+                  {{ group.name }} ({{ group.get_group_type_display }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_title">Judul kegiatan</label>
+            <input type="text" class="form-control" id="id_title" name="title" required
+                   value="{{ editing.title|default:'' }}" placeholder="mis. Latihan rutin tari">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_start">Mulai</label>
+            <input type="datetime-local" class="form-control" id="id_start" name="start_at" required
+                   value="{{ editing.start_at|date:'Y-m-d\\TH:i'|default:'' }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_end">Selesai</label>
+            <input type="datetime-local" class="form-control" id="id_end" name="end_at" required
+                   value="{{ editing.end_at|date:'Y-m-d\\TH:i'|default:'' }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_location">Lokasi</label>
+            <input type="text" class="form-control" id="id_location" name="location" required
+                   value="{{ editing.location|default:'' }}" placeholder="mis. Gedung Seni BKMM">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_status">Status</label>
+            <select class="form-select" id="id_status" name="status">
+              {% for value, label in status_choices %}
+                <option value="{{ value }}"
+                  {% if editing and editing.status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_notes">Catatan</label>
+            <textarea class="form-control" id="id_notes" name="notes" rows="2">{{ editing.notes|default:'' }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100">
+            <i class="bi bi-save me-1"></i> Simpan Jadwal
+          </button>
+          {% if editing %}
+            <a href="{% url 'pages:kelola_schedules' %}" class="btn btn-outline-secondary w-100 mt-2">Batal ubah</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-soft mb-4">
+      <div class="card-body">
+        <form class="filter-bar" method="get" action="{% url 'pages:kelola_schedules' %}">
+          <div style="min-width: 200px;">
+            <label class="form-label" for="id_filter">Status</label>
+            <select class="form-select" id="id_filter" name="status">
+              <option value="">Semua status</option>
+              {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-gold" type="submit">Terapkan</button>
+          <a href="{% url 'pages:kelola_schedules' %}" class="btn btn-outline-secondary">Reset</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-calendar3 me-2 text-warning"></i>Daftar Jadwal</h2>
+        </div>
+
+        {% if schedules %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Kegiatan</th>
+                <th>Grup</th>
+                <th>Waktu</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for schedule in schedules %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ schedule.title }}</div>
+                  <div class="small text-muted">
+                    <i class="bi bi-geo-alt"></i> {{ schedule.location }}
+                    {% if schedule.booking %}
+                      <br><i class="bi bi-cart-check"></i> {{ schedule.booking.booking_code }}
+                    {% endif %}
+                  </div>
+                </td>
+                <td class="small">{{ schedule.group.name }}</td>
+                <td class="small text-muted">
+                  {{ schedule.start_at|date:'d M Y H:i' }}<br>
+                  s/d {{ schedule.end_at|date:'d M Y H:i' }}
+                </td>
+                <td>
+                  <span class="badge
+                    {% if schedule.status == 'done' %}text-bg-success
+                    {% elif schedule.status == 'cancelled' %}text-bg-secondary
+                    {% else %}text-bg-primary{% endif %}">
+                    {{ schedule.get_status_display }}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'pages:kelola_schedules' %}?edit={{ schedule.pk }}"
+                     class="btn btn-outline-dark btn-sm" title="Ubah">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <form method="post" action="{% url 'pages:kelola_schedules' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="status">
+                    <input type="hidden" name="pk" value="{{ schedule.pk }}">
+                    <select name="status" class="form-select form-select-sm d-inline-block w-auto"
+                            onchange="this.form.submit()" title="Ubah status">
+                      <option value="">Status…</option>
+                      {% for value, label in status_choices %}
+                        {% if value != schedule.status %}
+                          <option value="{{ value }}">{{ label }}</option>
+                        {% endif %}
+                      {% endfor %}
+                    </select>
+                  </form>
+                  <form method="post" action="{% url 'pages:kelola_schedules' %}" class="d-inline"
+                        onsubmit="return confirm('Hapus jadwal {{ schedule.title|escapejs }}?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="pk" value="{{ schedule.pk }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-calendar-x"></i>
+          Belum ada jadwal{% if status_filter %} dengan status terpilih{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

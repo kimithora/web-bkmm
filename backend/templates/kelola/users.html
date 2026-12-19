@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Pengguna — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if is_superadmin %}
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-person-plus me-2 text-warning"></i>Buat Pengguna Baru
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'pages:kelola_users' %}">
+          {% csrf_token %}
+
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label" for="id_first_name">Nama depan</label>
+              <input type="text" class="form-control" id="id_first_name" name="first_name" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_last_name">Nama belakang</label>
+              <input type="text" class="form-control" id="id_last_name" name="last_name" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_username">Username</label>
+              <input type="text" class="form-control" id="id_username" name="username" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_email">Email</label>
+              <input type="email" class="form-control" id="id_email" name="email" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_phone">Telepon</label>
+              <input type="tel" class="form-control" id="id_phone" name="phone">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_role">Role</label>
+              <select class="form-select" id="id_role" name="role">
+                {% for value, label in role_choices %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12" id="campusWrap" hidden>
+              <label class="form-label" for="id_campus">Nama kampus</label>
+              <input type="text" class="form-control" id="id_campus" name="campus_name"
+                     placeholder="Wajib untuk PIC Kampus">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="id_password">Password</label>
+              <input type="password" class="form-control" id="id_password" name="password" required>
+              <div class="form-text">Minimal 8 karakter dan tidak seluruhnya angka.</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100 mt-3">
+            <i class="bi bi-person-plus me-1"></i> Buat Pengguna
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{% if is_superadmin %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="card-soft mb-4">
+      <div class="card-body">
+        <form class="filter-bar" method="get" action="{% url 'pages:kelola_users' %}">
+          <div class="flex-grow-1" style="min-width: 200px;">
+            <label class="form-label" for="id_q">Pencarian</label>
+            <input type="search" class="form-control" id="id_q" name="q"
+                   placeholder="Username, email, nama…" value="{{ query }}">
+          </div>
+          <div style="min-width: 180px;">
+            <label class="form-label" for="id_filter_role">Role</label>
+            <select class="form-select" id="id_filter_role" name="role">
+              <option value="">Semua role</option>
+              {% for value, label in role_choices %}
+                <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-gold" type="submit">Terapkan</button>
+          <a href="{% url 'pages:kelola_users' %}" class="btn btn-outline-secondary">Reset</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-people me-2 text-warning"></i>Daftar Pengguna</h2>
+        </div>
+
+        {% if users %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Pengguna</th>
+                <th>Role</th>
+                <th>Bergabung</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for member in users %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">
+                    {{ member.get_full_name|default:member.username }}
+                    {% if member == user %}
+                      <span class="badge text-bg-info">Anda</span>
+                    {% endif %}
+                  </div>
+                  <div class="small text-muted">@{{ member.username }} · {{ member.email }}</div>
+                </td>
+                <td>
+                  {% if is_superadmin and member != user %}
+                  <form method="post" action="{% url 'pages:kelola_users' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="role">
+                    <input type="hidden" name="pk" value="{{ member.pk }}">
+                    <select name="role" class="form-select form-select-sm d-inline-block w-auto"
+                            onchange="this.form.submit()" title="Ubah role">
+                      <option value="">{{ member.get_role_display }}</option>
+                      {% for value, label in role_choices %}
+                        {% if value != member.role %}
+                          <option value="{{ value }}">{{ label }}</option>
+                        {% endif %}
+                      {% endfor %}
+                    </select>
+                  </form>
+                  {% else %}
+                    <span class="badge text-bg-light border">{{ member.get_role_display }}</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ member.date_joined|date:'d M Y' }}</td>
+                <td>
+                  <span class="badge {% if member.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                    {% if member.is_active %}Aktif{% else %}Nonaktif{% endif %}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{% url 'pages:kelola_users' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="pk" value="{{ member.pk }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm"
+                            title="{% if member.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %}"
+                            {% if member == user %}disabled{% endif %}>
+                      <i class="bi bi-{% if member.is_active %}pause{% else %}play{% endif %}"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-people"></i>
+          Tidak ada pengguna{% if query or role_filter %} yang cocok dengan filter{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if is_superadmin %}
+<script>
+  (function () {
+    var role = document.getElementById('id_role');
+    var wrap = document.getElementById('campusWrap');
+    function sync() { wrap.hidden = role.value !== 'pic_kampus'; }
+    role.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Layanan — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Form tambah/ubah -->
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-plus-square me-2 text-warning"></i>
+        {% if editing %}Ubah Layanan{% else %}Tambah Layanan{% endif %}
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'pages:kelola_services' %}">
+          {% csrf_token %}
+          {% if editing %}<input type="hidden" name="pk" value="{{ editing.pk }}">{% endif %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_category">Kategori</label>
+            <select class="form-select" id="id_category" name="category" required>
+              <option value="">— pilih kategori —</option>
+              {% for category in categories %}
+                <option value="{{ category.pk }}"
+                  {% if editing and editing.category_id == category.pk %}selected{% endif %}>
+                  {{ category.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_name">Nama layanan</label>
+            <input type="text" class="form-control" id="id_name" name="name" required
+                   value="{{ editing.name|default:'' }}" placeholder="mis. Tari Piring Komunitas">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_description">Deskripsi</label>
+            <textarea class="form-control" id="id_description" name="description" rows="3"
+                      placeholder="Deskripsi singkat layanan">{{ editing.description|default:'' }}</textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="id_price">Harga (Rp)</label>
+              <input type="text" class="form-control" id="id_price" name="price" required
+                     value="{{ editing.price|floatformat:0|default:'' }}" placeholder="1500000">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_duration">Durasi (menit)</label>
+              <input type="number" class="form-control" id="id_duration" name="duration_minutes" min="0"
+                     value="{{ editing.duration_minutes|default:'' }}">
+            </div>
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="is_active" id="id_active"
+                   {% if not editing or editing.is_active %}checked{% endif %}>
+            <label class="form-check-label small" for="id_active">Tampil di katalog (aktif)</label>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100">
+            <i class="bi bi-save me-1"></i>
+            {% if editing %}Simpan Perubahan{% else %}Tambah Layanan{% endif %}
+          </button>
+          {% if editing %}
+            <a href="{% url 'pages:kelola_services' %}" class="btn btn-outline-secondary w-100 mt-2">Batal ubah</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daftar layanan -->
+  <div class="col-lg-8">
+    <div class="card-soft">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-journal-text me-2 text-warning"></i>Daftar Layanan</h2>
+          <form class="d-flex gap-2" method="get" action="{% url 'pages:kelola_services' %}">
+            <input type="search" class="form-control form-control-sm" name="q"
+                   placeholder="Cari layanan…" value="{{ query }}">
+            <button class="btn btn-outline-dark btn-sm" type="submit">Cari</button>
+          </form>
+        </div>
+
+        {% if services %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Layanan</th>
+                <th>Kategori</th>
+                <th>Harga</th>
+                <th>Durasi</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for service in services %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ service.name }}</div>
+                  <div class="small text-muted">{{ service.description|truncatewords:10 }}</div>
+                </td>
+                <td><span class="badge text-bg-light border">{{ service.category.name }}</span></td>
+                <td class="fw-semibold">Rp{{ service.price|floatformat:0|intcomma }}</td>
+                <td class="small">{{ service.duration_minutes|default:'—' }}{% if service.duration_minutes %} m{% endif %}</td>
+                <td>
+                  <span class="badge {% if service.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                    {% if service.is_active %}Aktif{% else %}Nonaktif{% endif %}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'pages:kelola_services' %}?edit={{ service.pk }}"
+                     class="btn btn-outline-dark btn-sm" title="Ubah">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <form method="post" action="{% url 'pages:kelola_services' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="pk" value="{{ service.pk }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm"
+                            title="{% if service.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %}">
+                      <i class="bi bi-{% if service.is_active %}pause{% else %}play{% endif %}"></i>
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'pages:kelola_services' %}" class="d-inline"
+                        onsubmit="return confirm('Hapus layanan {{ service.name|escapejs }}?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="pk" value="{{ service.pk }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-journal-x"></i>
+          Belum ada layanan{% if query %} untuk pencarian "{{ query }}"{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

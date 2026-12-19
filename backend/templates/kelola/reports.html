@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Laporan — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<!-- Ringkasan angka live -->
+<div class="row g-3 mb-4">
+  {% for stat in summary_stats %}
+  <div class="col-6 col-lg-3">
+    <div class="card-soft h-100">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-graph-up"></i></div>
+        <div>
+          <div class="stat-value">
+            {% if stat.money %}Rp{{ stat.value|floatformat:0|intcomma }}{% else %}{{ stat.value|intcomma }}{% endif %}
+          </div>
+          <div class="stat-label">{{ stat.label }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-plus-square me-2 text-warning"></i>Buat Laporan
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'pages:kelola_reports' %}">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_title">Judul laporan</label>
+            <input type="text" class="form-control" id="id_title" name="title" required
+                   placeholder="mis. Pendapatan November 2026">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_type">Jenis laporan</label>
+            <select class="form-select" id="id_type" name="report_type">
+              {% for value, label in type_choices %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="id_start">Periode mulai</label>
+              <input type="date" class="form-control" id="id_start" name="period_start">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="id_end">Periode selesai</label>
+              <input type="date" class="form-control" id="id_end" name="period_end" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_summary">Ringkasan</label>
+            <textarea class="form-control" id="id_summary" name="summary" rows="4"
+                      placeholder="Catatan temuan, rekomendasi, atau angka penting…"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-100">
+            <i class="bi bi-save me-1"></i> Simpan Laporan
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-soft mb-4">
+      <div class="card-body">
+        <form class="filter-bar" method="get" action="{% url 'pages:kelola_reports' %}">
+          <div style="min-width: 200px;">
+            <label class="form-label" for="id_filter">Jenis</label>
+            <select class="form-select" id="id_filter" name="type">
+              <option value="">Semua jenis</option>
+              {% for value, label in type_choices %}
+                <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-gold" type="submit">Terapkan</button>
+          <a href="{% url 'pages:kelola_reports' %}" class="btn btn-outline-secondary">Reset</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-body">
+        <div class="card-title-row">
+          <h2><i class="bi bi-folder2-open me-2 text-warning"></i>Arsip Laporan</h2>
+        </div>
+
+        {% if reports %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Judul</th>
+                <th>Jenis</th>
+                <th>Periode</th>
+                <th>Pembuat</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for report in reports %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ report.title }}</div>
+                  <div class="small text-muted">{{ report.summary|truncatewords:14|default:'—' }}</div>
+                </td>
+                <td><span class="badge text-bg-light border">{{ report.get_report_type_display }}</span></td>
+                <td class="small text-muted">
+                  {{ report.period_start|date:'d M Y'|default:'—' }}
+                  — {{ report.period_end|date:'d M Y' }}
+                </td>
+                <td class="small">
+                  {{ report.generated_by.get_full_name|default:report.generated_by.username|default:'—' }}
+                  <div class="text-muted">{{ report.created_at|date:'d M Y H:i' }}</div>
+                </td>
+                <td class="text-end text-nowrap">
+                  {% if report.file %}
+                    <a href="{{ report.file.url }}" class="btn btn-outline-dark btn-sm" title="Unduh file">
+                      <i class="bi bi-download"></i>
+                    </a>
+                  {% endif %}
+                  <form method="post" action="{% url 'pages:kelola_reports' %}" class="d-inline"
+                        onsubmit="return confirm('Hapus laporan {{ report.title|escapejs }}?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="pk" value="{{ report.pk }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-folder-x"></i>
+          Belum ada laporan{% if type_filter %} dengan jenis terpilih{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
