@@ -3,7 +3,7 @@
 Contoh:
     python manage.py send_test_email kamu@example.com
 
-Konfigurasi dibaca dari environment / backend/.env (lihat backend/.env.example).
+Konfigurasi dibaca dari environment / file .env (lihat .env.example).
 Password SMTP tidak pernah dicetak oleh command ini.
 """
 
@@ -32,7 +32,7 @@ class Command(BaseCommand):
             if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
                 raise CommandError(
                     "Kredensial SMTP masih kosong. Isi DJANGO_EMAIL_HOST_USER dan "
-                    "DJANGO_EMAIL_HOST_PASSWORD (App Password Gmail) di backend/.env, "
+                    "DJANGO_EMAIL_HOST_PASSWORD (App Password Gmail) di file .env, "
                     "lalu restart server Django."
                 )
         self.stdout.write(f"FROM          : {settings.DEFAULT_FROM_EMAIL}")
@@ -51,7 +51,7 @@ class Command(BaseCommand):
             )
         except (smtplib.SMTPException, OSError) as exc:
             raise CommandError(
-                f"Gagal mengirim email: {exc}. Periksa backend/.env "
+                f"Gagal mengirim email: {exc}. Periksa file .env "
                 "(host, port, App Password), lalu coba lagi."
             ) from exc
 

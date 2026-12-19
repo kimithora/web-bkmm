@@ -36,8 +36,8 @@ def _load_dotenv(path):
             os.environ[key] = value
 
 
-# Konfigurasi lokal (termasuk SMTP email) dibaca dari backend/.env atau .env di root repo.
-# File .env tidak di-commit (lihat .gitignore); contohnya di backend/.env.example.
+# Konfigurasi lokal (termasuk SMTP email) dibaca dari file .env di root repo.
+# File .env tidak di-commit (lihat .gitignore); contohnya di .env.example.
 _load_dotenv(BASE_DIR / '.env')
 _load_dotenv(BASE_DIR.parent / '.env')
 

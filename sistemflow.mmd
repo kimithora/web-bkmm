@@ -1,10 +1,10 @@
-%% Diperbarui 8 Desember 2026 — sesuai kondisi backend terkini
-%% (autentikasi role + OTP email, REST API seluruh aplikasi, frontend landing statis)
+%% Diperbarui 19 Desember 2026 — halaman web server-rendered + REST API
+%% (Django template, autentikasi role + OTP email, REST API seluruh aplikasi)
 flowchart TD
 
-subgraph group_frontend["Frontend — Bootstrap 5 (statis)"]
-  node_landing["Landing page<br/>[frontend/index.html]"]
-  node_pages["Halaman auth / customer / admin<br/>[frontend/pages/ — placeholder]"]
+subgraph group_frontend["Halaman web — Django template (server-rendered)"]
+  node_landing["Base layout<br/>[templates/base.html]"]
+  node_pages["Halaman auth / customer / kelola<br/>[templates/ — 20 halaman]"]
 end
 
 subgraph group_platform["Django platform"]
@@ -41,7 +41,8 @@ subgraph group_content_reporting["Konten & laporan"]
   node_reports["Laporan operasional<br/>/api/reports/"]
 end
 
-node_landing -->|"fetch REST API (CORS)"| node_routing
+node_landing -->|"render + fetch REST API"| node_routing
+node_pages -->|"{% extends base.html %}"| node_landing
 node_django_config -->|"memuat .env (SMTP, CORS, throttle)"| node_smtp
 node_django_config -->|"AUTH_USER_MODEL = accounts.User"| node_roles
 node_django_config -->|"ROOT_URLCONF"| node_routing
@@ -75,18 +76,18 @@ node_reports -->|"membaca data"| node_payments
 node_reports -->|"membaca data"| node_inventory
 node_reports -->|"membaca data"| node_schedules
 
-click node_landing "https://github.com/kimithora/web-bkmm/blob/main/frontend/index.html"
-click node_django_config "https://github.com/kimithora/web-bkmm/blob/main/backend/config/settings.py"
-click node_routing "https://github.com/kimithora/web-bkmm/blob/main/backend/config/urls.py"
-click node_roles "https://github.com/kimithora/web-bkmm/tree/main/backend/accounts"
-click node_services "https://github.com/kimithora/web-bkmm/tree/main/backend/services"
-click node_packages "https://github.com/kimithora/web-bkmm/tree/main/backend/packages"
-click node_bookings "https://github.com/kimithora/web-bkmm/tree/main/backend/bookings"
-click node_schedules "https://github.com/kimithora/web-bkmm/tree/main/backend/schedules"
-click node_inventory "https://github.com/kimithora/web-bkmm/tree/main/backend/inventory"
-click node_payments "https://github.com/kimithora/web-bkmm/tree/main/backend/payments"
-click node_galleries "https://github.com/kimithora/web-bkmm/tree/main/backend/galleries"
-click node_reports "https://github.com/kimithora/web-bkmm/tree/main/backend/reports"
+click node_landing "https://github.com/kimithora/web-bkmm/blob/main/templates/base.html"
+click node_django_config "https://github.com/kimithora/web-bkmm/blob/main/config/settings.py"
+click node_routing "https://github.com/kimithora/web-bkmm/blob/main/config/urls.py"
+click node_roles "https://github.com/kimithora/web-bkmm/tree/main/accounts"
+click node_services "https://github.com/kimithora/web-bkmm/tree/main/services"
+click node_packages "https://github.com/kimithora/web-bkmm/tree/main/packages"
+click node_bookings "https://github.com/kimithora/web-bkmm/tree/main/bookings"
+click node_schedules "https://github.com/kimithora/web-bkmm/tree/main/schedules"
+click node_inventory "https://github.com/kimithora/web-bkmm/tree/main/inventory"
+click node_payments "https://github.com/kimithora/web-bkmm/tree/main/payments"
+click node_galleries "https://github.com/kimithora/web-bkmm/tree/main/galleries"
+click node_reports "https://github.com/kimithora/web-bkmm/tree/main/reports"
 
 classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
 classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554

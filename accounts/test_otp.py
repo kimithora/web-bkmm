@@ -266,5 +266,5 @@ class EmailDeliveryCommandTests(APITestCase):
         from django.core.management.base import CommandError
 
         with override_settings(EMAIL_HOST_USER="", EMAIL_HOST_PASSWORD=""):
-            with self.assertRaisesMessage(CommandError, "backend/.env"):
+            with self.assertRaisesMessage(CommandError, "file .env"):
                 call_command("send_test_email", "tujuan@contoh.local", stdout=StringIO())
