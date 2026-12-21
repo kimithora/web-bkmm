@@ -58,6 +58,12 @@
             <span>Rp{{ item.subtotal|floatformat:0|intcomma }}</span>
           </li>
           {% endfor %}
+          {% for res in booking.inventory_reservations.all %}
+          <li class="list-group-item px-0 d-flex justify-content-between small">
+            <span>{{ res.quantity }}× {{ res.item.name|truncatechars:28 }}</span>
+            <span>Rp{{ res.subtotal|floatformat:0|intcomma }}</span>
+          </li>
+          {% endfor %}
         </ul>
 
         <div class="d-flex justify-content-between align-items-center mt-auto">

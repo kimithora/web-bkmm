@@ -1,94 +1,750 @@
-%% Diperbarui 19 Desember 2026 — halaman web server-rendered + REST API
-%% (Django template, autentikasi role + OTP email, REST API seluruh aplikasi)
+%% ============================================================================
+%% WEB-BKMM (LAREH) — SISTEM FLOW LENGKAP
+%% Diperbarui: 21 Desember 2026
+%% Cakupan:
+%%   - Halaman web server-rendered (Django template) + REST API DRF
+%%   - Autentikasi password + OTP email (registrasi, lupa password, throttle)
+%%   - Otorisasi 4 role: superadmin, admin_bkmm, client, pic_kampus
+%%   - Alur pelanggan: katalog, booking, pembayaran, profil
+%%   - Alur staf: dashboard, layanan, paket, pesanan, jadwal, inventaris,
+%%     pembayaran, galeri, laporan, pengguna
+%%   - State machine booking/payment/reservation/schedule/OTP
+%%   - Siklus upload & tampil media (static/media di dev vs PythonAnywhere)
+%%   - Kumpulan loop/retry/iterasi yang ada di sistem
+%% ============================================================================
 flowchart TD
 
-subgraph group_frontend["Halaman web — Django template (server-rendered)"]
-  node_landing["Base layout<br/>[templates/base.html]"]
-  node_pages["Halaman auth / customer / kelola<br/>[templates/ — 20 halaman]"]
+%% ============================================================================
+%% 1. AKTOR
+%% ============================================================================
+subgraph SG_CLIENT["1 · Aktor / Browser"]
+  cl_publik["Pengunjung publik<br/>(belum login)"]
+  cl_customer["Pelanggan: client / pic_kampus"]
+  cl_admin["Admin BKMM<br/>(admin_bkmm)"]
+  cl_super["Superadmin"]
+  cl_staff["Staf BKMM<br/>(superadmin atau admin_bkmm)"]
 end
 
-subgraph group_platform["Django platform"]
-  node_django_config["Django configuration<br/>[settings.py + .env]"]
-  node_routing["URL configuration<br/>[urls.py]"]
-  node_sqlite[("SQLite database")]
-  node_smtp["SMTP email<br/>(OTP registrasi & reset password)"]
-  node_django_admin["Django admin<br/>/admin/"]
+cl_admin --> cl_staff
+cl_super --> cl_staff
+
+%% ============================================================================
+%% 2. ENTRY POINT & ROUTING
+%% ============================================================================
+subgraph SG_ROUTING["2 · Entry Point & Routing Django"]
+  rt_wsgi["config/wsgi.py<br/>muat config.settings + .env"]
+  rt_mw["Middleware berurutan:<br/>Security → WhiteNoise → CORS → Session →<br/>Common → CSRF → Auth → Messages → Clickjacking"]
+  rt_url{"config/urls.py<br/>prefix URL apa?"}
+  rt_pages["pages.urls<br/>Django template (server-rendered)"]
+  rt_api["REST API /api/...<br/>DRF ViewSet/APIView<br/>TokenAuthentication / SessionAuthentication"]
+  rt_admin["Django Admin /admin/"]
+  rt_static["Static files<br/>WhiteNoise → STATIC_ROOT/staticfiles"]
+  rt_media["Media files /media/...<br/>MEDIA_ROOT = BASE_DIR/media"]
 end
 
-subgraph group_auth["Autentikasi, role & keamanan"]
-  node_register["Registrasi + verifikasi OTP email"]
-  node_password_reset["Lupa password via OTP"]
-  node_session["Login · logout · me · ganti password"]
-  node_roles["Role & profil pengguna<br/>superadmin · admin_bkmm · client · pic_kampus"]
-  node_otp["EmailOTPChallenge<br/>(digest HMAC-SHA256)"]
-  node_audit["SecurityAuditLog"]
+cl_publik -->|"HTTP request"| rt_wsgi
+cl_customer -->|"HTTP request"| rt_wsgi
+cl_staff -->|"HTTP request"| rt_wsgi
+rt_wsgi --> rt_mw
+rt_mw --> rt_url
+rt_url -->|"/ atau rute halaman"| rt_pages
+rt_url -->|"/api/..."| rt_api
+rt_url -->|"/admin/"| rt_admin
+rt_mw -->|"URL /static/..."| rt_static
+rt_url -->|"URL /media/..."| rt_media
+rt_static -->|"CSS, JS, ikon, aset statis"| cl_publik
+
+%% ============================================================================
+%% 3. SIKLUS UPLOAD & TAMPIL MEDIA
+%% ============================================================================
+subgraph SG_MEDIA["3 · Siklus Upload & Tampil Media (penyebab gambar 404 di production)"]
+  md_upload["Form multipart:<br/>bukti bayar, galeri, inventaris, layanan"]
+  md_save["Django simpan file ke MEDIA_ROOT:<br/>payments/proofs/, galleries/covers/,<br/>galleries/images/, inventory/, services/"]
+  md_db["Database menyimpan path relatif<br/>mis. 'inventory/baju-penari.jpg'"]
+  md_tpl["Template loop objek bergambar:<br/>{{ obj.image.url }}<br/>→ '/media/inventory/baju-penari.jpg'"]
+  md_req["Browser GET /media/inventory/baju-penari.jpg"]
+  md_debug{"settings.DEBUG?"}
+  md_dev["DEBUG=True (development lokal):<br/>config/urls.py menambah<br/>static(MEDIA_URL, document_root=MEDIA_ROOT)"]
+  md_prod["DEBUG=False (production / PythonAnywhere):<br/>1) Mapping Static files di dashboard PA:<br/>URL /media/ → /home/&lt;user&gt;/web-bkmm/media<br/>2) Fallback re_path di config/urls.py<br/>memakai django.views.static.serve"]
+  md_ok["200 OK → gambar tampil di halaman"]
+  md_404["404 Not Found / broken image<br/>(media belum di-serve ATAU file tidak ada di server)"]
+  md_fix["Perbaikan: mapping /media/ di PA,<br/>reload web app, upload ulang / jalankan<br/>python manage.py seed_inventory_catalog"]
 end
 
-subgraph group_catalog_booking["Katalog & pemesanan"]
-  node_services["Layanan & kategori<br/>/api/services/"]
-  node_packages["Paket layanan<br/>/api/packages/"]
-  node_bookings["Booking, item & riwayat status<br/>/api/bookings/"]
+rt_pages -->|"POST form upload"| md_upload
+rt_api -->|"POST multipart upload"| md_upload
+md_upload --> md_save
+md_save --> md_db
+md_db --> md_tpl
+md_tpl -->|"loop untuk setiap item bergambar"| md_req
+md_req --> md_debug
+md_debug -->|"True"| md_dev
+md_dev --> md_ok
+md_debug -->|"False"| md_prod
+md_prod --> md_ok
+md_prod -.->|"mapping/rute belum ada"| md_404
+md_404 -.->|"perbaiki"| md_fix
+md_fix --> md_ok
+rt_media --> md_req
+
+%% ============================================================================
+%% 4. AUTENTIKASI, OTP EMAIL, PROFIL & SESI
+%% ============================================================================
+subgraph SG_AUTH["4 · Autentikasi, OTP Email, Profil & Sesi"]
+  au_home["GET /<br/>home: layanan aktif[:6], paket aktif[:3],<br/>album published[:4], statistik count()"]
+  au_home_loop["render home.html<br/>LOOP kartu layanan/paket/album + statistik"]
+
+  au_login_get["GET /login/"]
+  au_login_auth{"Sudah login?"}
+  au_redirect_role["redirect(home_for(user)):<br/>staf → /kelola/, pelanggan → /catalog/"]
+  au_login_form["Form login<br/>username/email + password"]
+  au_login_post["POST /login/"]
+  au_login_empty{"Identifier & password terisi?"}
+  au_login_find["find_user_by_identifier()<br/>cari username lalu email (case-insensitive)"]
+  au_login_authenticate{"authenticate() berhasil?"}
+  au_login_inactive{"Akun is_active?"}
+  au_login_fail["log LOGIN_FAILED<br/>messages.error → tampil form lagi (LOOP)"]
+  au_login_inactive_msg["messages.error akun belum aktif<br/>arahkan verifikasi email → form lagi"]
+  au_login_ok["log LOGIN_SUCCEEDED<br/>django login(request, user)"]
+  au_next{"Ada ?next= dan is_safe_next()?"}
+  au_next_go["redirect ke URL next lokal"]
+  au_login_done["Login selesai → cek role"]
+
+  au_reg_get["GET /register/"]
+  au_reg_auth{"Sudah login?"}
+  au_reg_form["Form registrasi<br/>role: client / pic_kampus<br/>campus_name wajib untuk pic_kampus"]
+  au_reg_post["POST /register/<br/>RegisterSerializer"]
+  au_reg_valid{"Validasi lolos?<br/>email unik, password kuat, role publik"}
+  au_reg_errors["errors → tampil form lagi (LOOP)"]
+  au_reg_create["create_user_account()<br/>User(is_active=False) + UserProfile"]
+  au_reg_issue["issue_otp_challenge(REGISTRATION)<br/>cek cooldown 60 dtk, konsumsi OTP lama,<br/>simpan digest HMAC-SHA256, TTL 5 menit"]
+  au_reg_send["send_otp_email() via SMTP/console"]
+  au_reg_send_ok{"Pengiriman berhasil?"}
+  au_reg_send_fail["warning OTP gagal dikirim/cooldown<br/>(pengguna bisa kirim ulang)"]
+  au_reg_dev{"Email belum terkonfigurasi?<br/>(console / SMTP tanpa kredensial)"}
+  au_reg_dev_msg["Tampilkan [DEV] kode OTP di layar"]
+  au_reg_sess["session['pending_verify_user'] = user.pk<br/>redirect /register/verify/"]
+
+  au_ver_page["GET/POST /register/verify/"]
+  au_ver_pending{"Ada pending_verify_user valid?"}
+  au_ver_none["redirect /register/"]
+  au_ver_action{"Aksi POST?"}
+  au_ver_resend["action=resend:<br/>issue_otp_challenge(REGISTRATION) baru"]
+  au_ver_resend_check{"Berhasil / cooldown 60 dtk?"}
+  au_ver_resend_msg["Pesan sukses/gagal/cooldown<br/>redirect halaman verify (LOOP)"]
+  au_ver_otp["action=verify:<br/>ambil OTP 6 digit"]
+  au_ver_empty{"OTP kosong?"}
+  au_ver_check["verify_otp(REGISTRATION)<br/>cari challenge aktif terbaru<br/>select_for_update()"]
+  au_ver_result{"OTP cocok, belum expired,<br/>attempts < 5?"}
+  au_ver_fail["pesan generik; jika salah attempts++<br/>jika ≥5 challenge dikunci<br/>log OTP_VERIFICATION_FAILED<br/>LOOP ulangi (maks 5 percobaan)"]
+  au_ver_activate["consumed_at = now<br/>user.is_active = True<br/>log OTP_VERIFIED + REGISTRATION_VERIFIED"]
+  au_ver_done["hapus session pending<br/>login(request, user)<br/>redirect home_for(user)"]
+
+  au_forgot["POST /api/auth/forgot-password/<br/>throttle otp_request"]
+  au_forgot_find["find_user_by_email(); jika aktif:<br/>issue OTP reset + kirim email<br/>(error cooldown/SMTP ditelan)"]
+  au_forgot_resp["Selalu respons generik<br/>anti-enumeration"]
+  au_resend_reset["POST /api/auth/resend-password-reset-otp/<br/>throttle otp_request"]
+  au_verify_reset["POST /api/auth/verify-password-reset-otp/<br/>verify_otp(PASSWORD_RESET)<br/>throttle otp_verify"]
+  au_reset_token["issue_password_reset_token()<br/>token acak sekali pakai, digest SHA-256,<br/>berlaku 10 menit"]
+  au_confirm_reset["POST /api/auth/confirm-password-reset/<br/>reset_token + new_password"]
+  au_reset_check{"Token valid, belum expired,<br/>user aktif, password baru kuat?"}
+  au_reset_fail["400 error; token belum dikonsumsi<br/>(bisa coba lagi)"]
+  au_reset_ok["set_password() + simpan user<br/>hapus grant + OTP reset lain<br/>hapus semua Token DRF<br/>log PASSWORD_RESET_COMPLETED"]
+
+  au_api_login["POST /api/auth/login/"]
+  au_api_login_res{"Kredensial benar?"}
+  au_api_login_401["401 (salah) / 403 (tidak aktif)<br/>log LOGIN_FAILED"]
+  au_api_login_ok["Token.objects.get_or_create(user)<br/>respons {token, user} + log"]
+  au_api_logout["POST /api/auth/logout/<br/>hapus token + django_logout + log"]
+  au_api_me["GET/PATCH /api/auth/me/<br/>UpdateMeSerializer; role tidak bisa diubah"]
+  au_api_chpw["POST /api/auth/change-password/<br/>wajib password lama; password baru kuat<br/>dan berbeda; hapus semua token"]
+  au_api_users["/api/auth/users/ (AdminUserViewSet)<br/>list/retrieve/update/delete: IsAdminLevel<br/>admin_bkmm hanya lihat client/pic<br/>create: IsSuperAdmin (langsung aktif)<br/>tidak bisa hapus/ubah role sendiri"]
 end
 
-subgraph group_operations["Operasional"]
-  node_schedules["Grup seniman, anggota & jadwal<br/>/api/schedules/"]
-  node_inventory["Inventaris & reservasi<br/>/api/inventory/"]
-  node_payments["Pembayaran DP / pelunasan<br/>/api/payments/"]
+cl_publik -->|"GET /"| au_home
+au_home --> au_home_loop
+au_home_loop -->|"render ke browser"| cl_publik
+
+cl_publik -->|"GET /login/"| au_login_get
+au_login_get --> au_login_auth
+au_login_auth -->|"Ya"| au_redirect_role
+au_login_auth -->|"Tidak"| au_login_form
+au_login_form -->|"submit"| au_login_post
+au_login_post --> au_login_empty
+au_login_empty -->|"Tidak"| au_login_fail
+au_login_fail -->|"LOOP isi ulang"| au_login_form
+au_login_empty -->|"Ya"| au_login_find
+au_login_find --> au_login_authenticate
+au_login_authenticate -->|"Tidak"| au_login_fail
+au_login_authenticate -->|"Ya"| au_login_inactive
+au_login_inactive -->|"Tidak"| au_login_inactive_msg
+au_login_inactive_msg -->|"LOOP"| au_login_form
+au_login_inactive -->|"Ya"| au_login_ok
+au_login_ok --> au_next
+au_next -->|"Ya"| au_next_go
+au_next_go --> au_login_done
+au_next -->|"Tidak"| au_login_done
+au_login_done --> ro_role_check
+au_redirect_role --> ro_role_check
+
+cl_publik -->|"GET /register/"| au_reg_get
+au_reg_get --> au_reg_auth
+au_reg_auth -->|"Ya"| au_redirect_role
+au_reg_auth -->|"Tidak"| au_reg_form
+au_reg_form -->|"POST"| au_reg_post
+au_reg_post --> au_reg_valid
+au_reg_valid -->|"Tidak"| au_reg_errors
+au_reg_errors -->|"LOOP perbaiki input"| au_reg_form
+au_reg_valid -->|"Ya"| au_reg_create
+au_reg_create --> au_reg_issue
+au_reg_issue --> au_reg_send
+au_reg_send --> au_reg_send_ok
+au_reg_send_ok -->|"Tidak"| au_reg_send_fail
+au_reg_send_fail --> au_reg_sess
+au_reg_send_ok -->|"Ya"| au_reg_dev
+au_reg_dev -->|"Ya"| au_reg_dev_msg
+au_reg_dev_msg --> au_reg_sess
+au_reg_dev -->|"Tidak"| au_reg_sess
+au_reg_sess --> au_ver_page
+
+au_ver_page --> au_ver_pending
+au_ver_pending -->|"Tidak"| au_ver_none
+au_ver_none --> au_reg_get
+au_ver_pending -->|"Ya"| au_ver_action
+au_ver_action -->|"resend"| au_ver_resend
+au_ver_resend --> au_ver_resend_check
+au_ver_resend_check --> au_ver_resend_msg
+au_ver_resend_msg -->|"LOOP kembali ke halaman verify"| au_ver_page
+au_ver_action -->|"verify"| au_ver_otp
+au_ver_otp --> au_ver_empty
+au_ver_empty -->|"Ya"| au_ver_fail
+au_ver_empty -->|"Tidak"| au_ver_check
+au_ver_check --> au_ver_result
+au_ver_result -->|"Tidak"| au_ver_fail
+au_ver_fail -->|"LOOP coba lagi sampai 5x / resend"| au_ver_page
+au_ver_result -->|"Ya"| au_ver_activate
+au_ver_activate --> au_ver_done
+au_ver_done --> ro_role_check
+
+cl_publik -->|"lupa password (API)"| au_forgot
+au_forgot --> au_forgot_find
+au_forgot_find --> au_forgot_resp
+au_forgot_resp -.->|"pengguna menerima OTP"| au_verify_reset
+cl_publik -->|"kirim ulang OTP reset"| au_resend_reset
+au_resend_reset -->|"LOOP cooldown 60 dtk → 429"| au_resend_reset
+au_resend_reset -.->|"OTP baru terkirim"| au_verify_reset
+au_verify_reset -->|"benar"| au_reset_token
+au_reset_token --> au_confirm_reset
+au_confirm_reset --> au_reset_check
+au_reset_check -->|"Tidak"| au_reset_fail
+au_reset_fail -->|"LOOP coba lagi"| au_confirm_reset
+au_reset_check -->|"Ya"| au_reset_ok
+
+cl_publik -->|"login API"| au_api_login
+au_api_login --> au_api_login_res
+au_api_login_res -->|"Tidak"| au_api_login_401
+au_api_login_401 -->|"LOOP coba lagi"| au_api_login
+au_api_login_res -->|"Ya"| au_api_login_ok
+au_api_login_ok --> api_catalog
+
+cl_customer --> au_api_logout
+cl_staff --> au_api_logout
+cl_customer --> au_api_me
+cl_staff --> au_api_me
+cl_customer --> au_api_chpw
+cl_staff --> au_api_chpw
+cl_staff -->|"kelola pengguna"| au_api_users
+cl_super -->|"create/role user"| au_api_users
+
+%% ============================================================================
+%% 5. OTORISASI & ROLE
+%% ============================================================================
+subgraph SG_ROLE["5 · Otorisasi Halaman & Role"]
+  ro_role_check{"role pengguna?"}
+  ro_super["superadmin<br/>is_staff=True, is_superuser=True"]
+  ro_admin["admin_bkmm<br/>is_staff=True, is_superuser=False"]
+  ro_client["client / pic_kampus<br/>is_staff=False, is_superuser=False"]
+  ro_deco_login{"Dekorator halaman:<br/>login_required_page / customer_page /<br/>staff_required_page / superadmin_required_page"}
+  ro_not_auth["Belum login → redirect<br/>/login/?next=&lt;path&gt; (LOOP kembali setelah login)"]
+  ro_staff_only["customer_page:<br/>staf dialihkan ke /kelola/"]
+  ro_non_staff["staff_required_page:<br/>non-staf → /catalog/ + error"]
+  ro_non_super["superadmin_required_page:<br/>bukan superadmin → /kelola/"]
+  ro_ok_kelola["Akses panel kelola /kelola/..."]
+  ro_ok_customer["Akses area pelanggan:<br/>/booking/, /orders/, /orders/&lt;pk&gt;/"]
+  ro_ok_admin["Akses Django Admin /admin/"]
 end
 
-subgraph group_content_reporting["Konten & laporan"]
-  node_galleries["Album & foto galeri<br/>/api/galleries/"]
-  node_reports["Laporan operasional<br/>/api/reports/"]
+ro_role_check -->|"superadmin"| ro_super
+ro_role_check -->|"admin_bkmm"| ro_admin
+ro_role_check -->|"client / pic_kampus"| ro_client
+ro_super --> ro_ok_admin
+ro_super --> ro_ok_kelola
+ro_admin --> ro_ok_kelola
+ro_client --> ro_ok_customer
+rt_admin --> ro_ok_admin
+rt_pages --> ro_deco_login
+ro_deco_login -.-> ro_not_auth
+ro_deco_login -.-> ro_staff_only
+ro_deco_login -.-> ro_non_staff
+ro_deco_login -.-> ro_non_super
+ro_ok_kelola --> st_dash
+ro_ok_customer --> cu_orders
+ro_staff_only --> st_dash
+ro_non_staff --> cu_catalog
+ro_non_super --> st_dash
+ro_not_auth --> au_login_get
+
+%% ============================================================================
+%% 6. ALUR PELANGGAN (HALAMAN WEB)
+%% ============================================================================
+subgraph SG_CUSTOMER["6 · Alur Pelanggan (Django Template)"]
+  cu_catalog["GET /catalog/?q=&category=<br/>(publik, tanpa login)"]
+  cu_catalog_filter["Query Service/Package/Inventory aktif<br/>filter q icontains + category"]
+  cu_catalog_render["render catalog.html<br/>LOOP layanan, produk, paket, kategori<br/>+ cek stok/kondisi item"]
+
+  cu_book_get["GET /booking/?service=/&package=/&item=<br/>prefill dari tombol katalog"]
+  cu_book_check{"customer_page lolos?<br/>(login & bukan staf)"}
+  cu_book_form["Form pemesanan"]
+  cu_book_post["POST /booking/<br/>source_type, source_id, quantity,<br/>event_start_at, event_end_at, lokasi, notes"]
+  cu_book_valid{"Validasi:<br/>sumber ditemukan, qty ≥ 1,<br/>start wajib, end &gt; start, lokasi wajib,<br/>inventory: end wajib, qty ≤ stok_total,<br/>qty ≤ available_stock(tanggal)"}
+  cu_book_err["messages.error per error<br/>→ form tampil lagi (LOOP)"]
+  cu_book_tx["transaction.atomic()"]
+  cu_book_code["generate_booking_code()<br/>BK-XXXXXXXX<br/>LOOP while exists(): regenerate"]
+  cu_book_create["Buat Booking(status=pending)<br/>+ BookingStatusHistory(pending)"]
+  cu_book_inv{"source_type = inventory?"}
+  cu_book_inv_yes["InventoryReservation(reserved, qty,<br/>harga/hari, reserved_from/to)<br/>total = harga × qty × hari inklusif"]
+  cu_book_item["BookingItem(service/package, qty)<br/>subtotal = unit_price × quantity"]
+  cu_book_done["simpan total_price<br/>redirect /orders/&lt;pk&gt;/"]
+
+  cu_orders["GET /orders/?status=<br/>LOOP Booking milik sendiri<br/>+ filter status opsional"]
+  cu_detail["GET /orders/&lt;pk&gt;/<br/>hanya booking milik user<br/>items, payments, riwayat, reservasi, sisa_bayar"]
+  cu_pay_post["POST /orders/&lt;pk&gt;/ (multipart)<br/>amount, payment_type, method, proof_image"]
+  cu_pay_valid{"Validasi:<br/>amount &gt; 0, tipe/metode valid,<br/>bukti wajib diunggah"}
+  cu_pay_err["messages.error → redirect detail (LOOP)"]
+  cu_pay_save["Payment.objects.create(status=pending,<br/>paid_at=now, proof_image → media/payments/proofs/)<br/>payment_code PAY-XXXXXXXX (LOOP unik)"]
+  cu_pay_done["redirect order_detail<br/>menunggu verifikasi staf"]
+
+  cu_profile["GET/POST /profile/<br/>(login_required_page)"]
+  cu_prof_action{"POST action?"}
+  cu_prof_pass["action=password:<br/>ChangePasswordSerializer:<br/>password lama benar, baru kuat & berbeda"]
+  cu_prof_data["action=profile:<br/>UpdateMeSerializer:<br/>email unik, campus_name wajib pic_kampus"]
+  cu_prof_save["simpan → messages → redirect /profile/ (LOOP)"]
 end
 
-node_landing -->|"render + fetch REST API"| node_routing
-node_pages -->|"{% extends base.html %}"| node_landing
-node_django_config -->|"memuat .env (SMTP, CORS, throttle)"| node_smtp
-node_django_config -->|"AUTH_USER_MODEL = accounts.User"| node_roles
-node_django_config -->|"ROOT_URLCONF"| node_routing
-node_django_config -->|"konektor database"| node_sqlite
-node_django_config -->|"registrasi aplikasi"| node_django_admin
+cl_publik --> cu_catalog
+cl_customer --> cu_catalog
+cu_catalog --> cu_catalog_filter
+cu_catalog_filter --> cu_catalog_render
+cu_catalog_render -->|"klik Pesan/Sewa"| cu_book_get
+cl_customer -->|"buka form booking"| cu_book_get
+cu_book_get --> cu_book_check
+cu_book_check -->|"Tidak"| ro_not_auth
+cu_book_check -->|"Ya"| cu_book_form
+cu_book_form -->|"POST"| cu_book_post
+cu_book_post --> cu_book_valid
+cu_book_valid -->|"Tidak"| cu_book_err
+cu_book_err -->|"LOOP perbaiki input"| cu_book_form
+cu_book_valid -->|"Ya"| cu_book_tx
+cu_book_tx --> cu_book_code
+cu_book_code --> cu_book_create
+cu_book_create --> cu_book_inv
+cu_book_inv -->|"Ya"| cu_book_inv_yes
+cu_book_inv -->|"Tidak (service/package)"| cu_book_item
+cu_book_inv_yes --> cu_book_done
+cu_book_item --> cu_book_done
+cu_book_done --> cu_detail
 
-node_routing -->|"/api/auth/..."| node_register
-node_routing -->|"/api/auth/..."| node_password_reset
-node_routing -->|"/api/auth/..."| node_session
-node_register -->|"kirim & verifikasi OTP"| node_smtp
-node_register -->|"menyimpan digest OTP"| node_otp
-node_password_reset -->|"kirim & verifikasi OTP"| node_smtp
-node_password_reset -->|"mencatat kejadian"| node_audit
-node_session -->|"mencatat kejadian"| node_audit
+cl_customer --> cu_orders
+cu_orders --> cu_detail
+cu_detail -->|"isi form pembayaran"| cu_pay_post
+cu_pay_post --> cu_pay_valid
+cu_pay_valid -->|"Tidak"| cu_pay_err
+cu_pay_err -->|"LOOP ulangi upload"| cu_detail
+cu_pay_valid -->|"Ya"| cu_pay_save
+cu_pay_save -->|"file bukti"| md_save
+cu_pay_save --> cu_pay_done
+cu_pay_done --> cu_detail
 
-node_routing -->|"/api/services/ & /api/packages/"| node_services
-node_routing -->|"/api/packages/"| node_packages
-node_routing -->|"/api/bookings/"| node_bookings
-node_routing -->|"/api/schedules/"| node_schedules
-node_routing -->|"/api/inventory/"| node_inventory
-node_routing -->|"/api/payments/"| node_payments
-node_routing -->|"/api/galleries/"| node_galleries
-node_routing -->|"/api/reports/"| node_reports
+cl_customer --> cu_profile
+cl_staff --> cu_profile
+cu_profile --> cu_prof_action
+cu_prof_action -->|"password"| cu_prof_pass
+cu_prof_pass --> cu_prof_save
+cu_prof_action -->|"profile"| cu_prof_data
+cu_prof_data --> cu_prof_save
+cu_prof_save -->|"LOOP kembali ke profil"| cu_profile
 
-node_bookings -->|"menugaskan jadwal"| node_schedules
-node_bookings -->|"membutuhkan perlengkapan"| node_inventory
-node_bookings -->|"dibayar melalui"| node_payments
-node_bookings -->|"didokumentasikan"| node_galleries
-node_reports -->|"membaca data"| node_bookings
-node_reports -->|"membaca data"| node_payments
-node_reports -->|"membaca data"| node_inventory
-node_reports -->|"membaca data"| node_schedules
+%% ============================================================================
+%% 7. PANEL KELOLA STAF
+%% ============================================================================
+subgraph SG_STAFF["7 · Panel Kelola Staf (/kelola/...)"]
+  st_dash["GET /kelola/ dashboard<br/>total pesanan, menunggu konfirmasi,<br/>pembayaran pending, user aktif, layanan aktif,<br/>pendapatan verified, jadwal scheduled, album published"]
 
-click node_landing "https://github.com/kimithora/web-bkmm/blob/main/templates/base.html"
-click node_django_config "https://github.com/kimithora/web-bkmm/blob/main/config/settings.py"
-click node_routing "https://github.com/kimithora/web-bkmm/blob/main/config/urls.py"
-click node_roles "https://github.com/kimithora/web-bkmm/tree/main/accounts"
-click node_services "https://github.com/kimithora/web-bkmm/tree/main/services"
-click node_packages "https://github.com/kimithora/web-bkmm/tree/main/packages"
-click node_bookings "https://github.com/kimithora/web-bkmm/tree/main/bookings"
-click node_schedules "https://github.com/kimithora/web-bkmm/tree/main/schedules"
-click node_inventory "https://github.com/kimithora/web-bkmm/tree/main/inventory"
-click node_payments "https://github.com/kimithora/web-bkmm/tree/main/payments"
-click node_galleries "https://github.com/kimithora/web-bkmm/tree/main/galleries"
-click node_reports "https://github.com/kimithora/web-bkmm/tree/main/reports"
+  st_services["GET/POST /kelola/layanan/"]
+  st_services_act{"POST action?"}
+  st_svc_del["action=delete:<br/>delete layanan; jika PROTECT → error"]
+  st_svc_toggle["action=toggle:<br/>flip is_active"]
+  st_svc_save["create/update:<br/>validasi kategori, nama, harga rupiah ≥0,<br/>durasi, is_active"]
+  st_svc_list["GET: filter q, edit id<br/>LOOP daftar layanan"]
 
+  st_packages["GET/POST /kelola/paket/"]
+  st_pkg_act{"POST action?"}
+  st_pkg_del["delete (PROTECT → error) / toggle is_active"]
+  st_pkg_save["create/update:<br/>validasi nama, harga ≥0, durasi, aktif"]
+  st_pkg_list["GET: filter q, edit id<br/>LOOP paket + item layanan (read-only)"]
+
+  st_bookings["GET/POST /kelola/pesanan/"]
+  st_book_act["POST pk + status + note"]
+  st_book_check{"status valid & termasuk<br/>STATUS_TRANSITIONS?"}
+  st_book_err["messages.error transisi tidak sah<br/>redirect daftar (LOOP)"]
+  st_book_change["change_booking_status() atomic:<br/>update status → BookingStatusHistory<br/>jika cancelled: batalkan reservasi aktif"]
+  st_book_list["GET: filter status/q/detail;<br/>hitung allowed_next;<br/>LOOP maks 100 pesanan"]
+
+  st_schedules["GET/POST /kelola/jadwal/"]
+  st_sched_act{"POST action?"}
+  st_sched_status["action=status: validasi status<br/>→ simpan schedule.status"]
+  st_sched_del["action=delete → hapus jadwal"]
+  st_sched_save["create: validasi grup, judul,<br/>start, end, end &gt; start, lokasi<br/>→ Schedule(created_by=request.user)"]
+  st_sched_list["GET: filter status, edit id<br/>LOOP dropdown ArtistGroup<br/>(grup/member dikelola via API/admin)"]
+
+  st_inventory["GET/POST /kelola/inventaris/"]
+  st_inv_act{"POST action?"}
+  st_inv_del["action=delete:<br/>PROTECT reservasi → error"]
+  st_inv_toggle["action=toggle is_active"]
+  st_inv_cat["action=category:<br/>nama wajib & unik → InventoryCategory"]
+  st_inv_save["create/update:<br/>validasi kategori, SKU unik, nama,<br/>harga sewa ≥0, stok, kondisi;<br/>upload image opsional → media/inventory/"]
+  st_inv_list["GET: filter q, edit id, low_stock≤2<br/>LOOP daftar barang + gambar"]
+
+  st_payments["GET/POST /kelola/pembayaran/"]
+  st_pay_act{"POST pk + action verify/reject<br/>status masih pending?"}
+  st_pay_err["messages.error → redirect (LOOP)"]
+  st_pay_verify["action=verify:<br/>status=verified, set verified_by/at"]
+  st_pay_reject["action=reject:<br/>status=rejected + alasan ke notes,<br/>set verified_by/at"]
+  st_pay_list["GET: filter status/detail<br/>total pending & total verified"]
+
+  st_galleries["GET/POST /kelola/galeri/"]
+  st_gal_act{"POST action?"}
+  st_gal_del["action=delete album → hapus album + isi"]
+  st_gal_toggle["action=toggle is_published"]
+  st_gal_img["action=image:<br/>file wajib → GalleryImage<br/>image → media/galleries/images/"]
+  st_gal_new["create album:<br/>judul wajib; cover opsional<br/>→ media/galleries/covers/"]
+  st_gal_list["GET: filter q<br/>LOOP album + cover + jumlah gambar"]
+
+  st_reports["GET/POST /kelola/laporan/"]
+  st_rep_act{"POST action?"}
+  st_rep_del["action=delete → hapus Report"]
+  st_rep_save["create: validasi judul, period_end wajib,<br/>period_start ≤ period_end, report_type valid<br/>→ Report(generated_by=request.user)"]
+  st_rep_list["GET: filter type;<br/>ringkasan live: pendapatan verified,<br/>pesanan selesai/berjalan, pembayaran pending"]
+
+  st_users["GET/POST /kelola/pengguna/"]
+  st_usr_act{"POST action?"}
+  st_usr_toggle["action=toggle is_active<br/>(tidak bisa menonaktifkan diri sendiri)"]
+  st_usr_role["action=role:<br/>hanya superadmin; role valid;<br/>tidak bisa ubah role sendiri"]
+  st_usr_create["create user:<br/>hanya superadmin; AdminUserCreateSerializer<br/>(akun langsung aktif, semua role)"]
+  st_usr_list["GET: filter q/role<br/>LOOP maks 100 pengguna"]
+
+  st_logout["GET /logout/<br/>log LOGOUT → django logout → redirect /"]
+end
+
+st_dash --> st_services
+st_dash --> st_packages
+st_dash --> st_bookings
+st_dash --> st_schedules
+st_dash --> st_inventory
+st_dash --> st_payments
+st_dash --> st_galleries
+st_dash --> st_reports
+st_dash --> st_users
+cl_staff --> st_logout
+
+st_services --> st_services_act
+st_services_act -->|"delete"| st_svc_del
+st_svc_del -->|"redirect (LOOP)"| st_services
+st_services_act -->|"toggle"| st_svc_toggle
+st_svc_toggle --> st_services
+st_services_act -->|"create/update"| st_svc_save
+st_svc_save --> st_services
+st_svc_save -.->|"validasi gagal → pesan"| st_services
+st_services --> st_svc_list
+st_svc_list -->|"GET/edit"| st_services
+
+st_packages --> st_pkg_act
+st_pkg_act -->|"delete/toggle"| st_pkg_del
+st_pkg_del --> st_packages
+st_pkg_act -->|"create/update"| st_pkg_save
+st_pkg_save --> st_packages
+st_packages --> st_pkg_list
+st_pkg_list -->|"GET/edit"| st_packages
+
+st_bookings -->|"POST"| st_book_act
+st_book_act --> st_book_check
+st_book_check -->|"Tidak"| st_book_err
+st_book_err -->|"redirect"| st_bookings
+st_book_check -->|"Ya"| st_book_change
+st_book_change -->|"redirect (LOOP)"| st_bookings
+st_bookings --> st_book_list
+st_book_list -->|"GET/detail"| st_bookings
+
+st_schedules --> st_sched_act
+st_sched_act -->|"status"| st_sched_status
+st_sched_status --> st_schedules
+st_sched_act -->|"delete"| st_sched_del
+st_sched_del --> st_schedules
+st_sched_act -->|"create"| st_sched_save
+st_sched_save --> st_schedules
+st_schedules --> st_sched_list
+st_sched_list -->|"GET/edit"| st_schedules
+
+st_inventory --> st_inv_act
+st_inv_act -->|"delete"| st_inv_del
+st_inv_del --> st_inventory
+st_inv_act -->|"toggle"| st_inv_toggle
+st_inv_toggle --> st_inventory
+st_inv_act -->|"category"| st_inv_cat
+st_inv_cat --> st_inventory
+st_inv_act -->|"create/update + image"| st_inv_save
+st_inv_save -->|"file gambar"| md_save
+st_inv_save --> st_inventory
+st_inventory --> st_inv_list
+st_inv_list -->|"GET/edit"| st_inventory
+
+st_payments -->|"POST"| st_pay_act
+st_pay_act -->|"tidak valid / bukan pending"| st_pay_err
+st_pay_err --> st_payments
+st_pay_act -->|"verify"| st_pay_verify
+st_pay_verify -->|"redirect"| st_payments
+st_pay_act -->|"reject"| st_pay_reject
+st_pay_reject -->|"redirect"| st_payments
+st_payments --> st_pay_list
+st_pay_list -->|"GET/detail"| st_payments
+st_pay_verify --> p_verified
+st_pay_reject --> p_rejected
+
+st_galleries --> st_gal_act
+st_gal_act -->|"delete"| st_gal_del
+st_gal_del --> st_galleries
+st_gal_act -->|"toggle"| st_gal_toggle
+st_gal_toggle --> st_galleries
+st_gal_act -->|"image"| st_gal_img
+st_gal_img -->|"file gambar"| md_save
+st_gal_img --> st_galleries
+st_gal_act -->|"create album"| st_gal_new
+st_gal_new -->|"file cover"| md_save
+st_gal_new --> st_galleries
+st_galleries --> st_gal_list
+st_gal_list -->|"GET"| st_galleries
+
+st_reports --> st_rep_act
+st_rep_act -->|"delete"| st_rep_del
+st_rep_del --> st_reports
+st_rep_act -->|"create"| st_rep_save
+st_rep_save --> st_reports
+st_reports --> st_rep_list
+st_rep_list -->|"GET"| st_reports
+
+st_users --> st_usr_act
+st_usr_act -->|"toggle"| st_usr_toggle
+st_usr_toggle --> st_users
+st_usr_act -->|"role"| st_usr_role
+st_usr_role --> st_users
+st_usr_act -->|"create"| st_usr_create
+st_usr_create --> st_users
+st_users --> st_usr_list
+st_usr_list -->|"GET"| st_users
+
+%% ============================================================================
+%% 8. REST API
+%% ============================================================================
+subgraph SG_API["8 · REST API (/api/...)"]
+  api_auth["/api/auth/*<br/>lihat subgraph 4 · Autentikasi"]
+  api_catalog["/api/services/ + /categories/<br/>/api/packages/<br/>/api/inventory/categories/ + /items/"]
+  api_catalog_auth{"Metode aman?<br/>(GET/HEAD/OPTIONS)"}
+  api_catalog_pub["AllowAny:<br/>hanya is_active=True<br/>search/order/category filter"]
+  api_catalog_admin["IsAdminLevel:<br/>CRUD penuh termasuk image"]
+
+  api_bookings["/api/bookings/"]
+  api_book_q{"User admin level?"}
+  api_book_scope["Client/PIC:<br/>queryset customer=user<br/>create: customer=request.user"]
+  api_book_admin["Staf:<br/>semua booking; create wajib<br/>memilih customer client/pic"]
+  api_book_actions["POST /&lt;id&gt;/change-status/ (IsAdminLevel)<br/>→ change_booking_status() + 400 jika tidak sah<br/>GET /&lt;id&gt;/status-history/"]
+
+  api_schedules["/api/schedules/, /groups/, /members/"]
+  api_sched_q{"Resource & metode?"}
+  api_sched_pub["GET publik: ArtistGroup aktif saja<br/>GET member: IsAuthenticated<br/>GET schedule: hanya booking/grup milik user"]
+  api_sched_admin["POST/PUT/PATCH/DELETE:<br/>IsAdminLevel (Schedule created_by=user)"]
+
+  api_invres["/api/inventory/reservations/<br/>IsAuthenticated; scoped booking milik user/admin<br/>validasi booking milik sendiri & tanggal"]
+
+  api_payments["/api/payments/"]
+  api_pay_q{"Aksi?"}
+  api_pay_scope["List/retrieve scoped pemilik booking<br/>create: status dipaksa pending<br/>validasi booking milik sendiri"]
+  api_pay_admin["POST /&lt;id&gt;/verify/ & /reject/<br/>IsAdminLevel → verify_payment()<br/>hanya pending; set verified_by/at/status"]
+
+  api_galleries["/api/galleries/albums/ & /images/"]
+  api_gal_q{"Metode aman?"}
+  api_gal_pub["Publik:<br/>album is_published=True saja;<br/>images hanya dari album terbit"]
+  api_gal_admin["IsAdminLevel:<br/>CRUD + upload cover_image/image<br/>→ media/galleries/..."]
+
+  api_reports["/api/reports/<br/>IsAdminLevel semua metode;<br/>filter ?type=; generated_by otomatis"]
+
+  api_filters["Fitur umum DRF:<br/>pagination PAGE_SIZE=20,<br/>SearchFilter, OrderingFilter,<br/>Token/Session auth, throttle OTP per IP"]
+end
+
+rt_api --> api_auth
+api_auth --> au_api_login
+api_auth --> au_forgot
+api_auth --> au_resend_reset
+api_auth --> au_verify_reset
+api_auth --> au_confirm_reset
+api_auth --> au_api_logout
+api_auth --> au_api_me
+api_auth --> au_api_chpw
+api_auth --> au_api_users
+
+rt_api --> api_catalog
+api_catalog --> api_catalog_auth
+api_catalog_auth -->|"Ya"| api_catalog_pub
+api_catalog_auth -->|"Tidak"| api_catalog_admin
+api_catalog_admin -->|"upload image"| md_save
+
+rt_api --> api_bookings
+api_bookings --> api_book_q
+api_book_q -->|"Tidak"| api_book_scope
+api_book_q -->|"Ya"| api_book_admin
+api_bookings --> api_book_actions
+api_book_actions -->|"valid → ubah status"| b_pending
+
+rt_api --> api_schedules
+api_schedules --> api_sched_q
+api_sched_q -->|"GET"| api_sched_pub
+api_sched_q -->|"Tulis"| api_sched_admin
+
+rt_api --> api_invres
+api_invres -->|"reservasi"| r_reserved
+
+rt_api --> api_payments
+api_payments --> api_pay_q
+api_pay_q -->|"create/list"| api_pay_scope
+api_pay_q -->|"verify/reject"| api_pay_admin
+api_pay_admin -->|"ubah status"| p_pending
+api_pay_scope -->|"upload proof_image"| md_save
+
+rt_api --> api_galleries
+api_galleries --> api_gal_q
+api_gal_q -->|"Ya"| api_gal_pub
+api_gal_q -->|"Tidak"| api_gal_admin
+api_gal_admin -->|"upload image"| md_save
+
+rt_api --> api_reports
+api_catalog -.-> api_filters
+api_bookings -.-> api_filters
+api_payments -.-> api_filters
+
+%% ============================================================================
+%% 9. STATE MACHINE
+%% ============================================================================
+subgraph SG_STATE["9 · State Machine & Aturan Transisi"]
+  b_pending["Booking: pending"] -->|"staf: confirmed"| b_confirmed["Booking: confirmed"]
+  b_pending -->|"staf: cancelled"| b_cancelled["Booking: cancelled (final)"]
+  b_confirmed -->|"staf: completed"| b_completed["Booking: completed (final)"]
+  b_confirmed -->|"staf: cancelled"| b_cancelled
+  b_cancelled -.->|"tidak ada transisi keluar"| b_cancelled
+  b_completed -.->|"tidak ada transisi keluar"| b_completed
+
+  p_pending["Payment: pending"] -->|"staf verify"| p_verified["Payment: verified"]
+  p_pending -->|"staf reject (+alasan)"| p_rejected["Payment: rejected"]
+  p_pending -.->|"ada di model"| p_expired["Payment: expired<br/>(belum ada pemicu otomatis)"]
+
+  r_reserved["Reservation: reserved"] -->|"dipakai"| r_in_use["Reservation: in_use"]
+  r_in_use -->|"dikembalikan"| r_returned["Reservation: returned"]
+  r_reserved -->|"booking cancelled / API"| r_cancelled["Reservation: cancelled"]
+  r_in_use -->|"booking cancelled / API"| r_cancelled
+
+  s_scheduled["Schedule: scheduled"] --> s_done["Schedule: done"]
+  s_scheduled --> s_cancelled["Schedule: cancelled"]
+
+  o_created["OTP dibuat (TTL 5 menit)"] -->|"kode benar"| o_used["OTP dikonsumsi (sekali pakai)"]
+  o_created -->|"salah, attempts < 5"| o_retry["attempts++ → LOOP coba lagi"]
+  o_retry -->|"attempts = 5"| o_locked["OTP dikunci (consumed)"]
+  o_created -->|"lewat 5 menit"| o_expired["OTP kedaluwarsa"]
+end
+
+b_pending --> st_book_change
+r_reserved -->|"kaskade saat booking cancelled"| r_cancelled
+o_created -->|"digunakan di"| au_reg_issue
+
+%% ============================================================================
+%% 10. RINGKASAN LOOP / RETRY / ITERASI
+%% ============================================================================
+subgraph SG_LOOPS["10 · Ringkasan Loop / Retry / Iterasi"]
+  lp_login["Loop login gagal → form ulang<br/>(web & API 401)"]
+  lp_otp["Loop OTP:<br/>kirim ulang berjeda 60 dtk,<br/>verifikasi maks 5 percobaan, TTL 5 mnt"]
+  lp_form["Loop validasi form:<br/>error → isi ulang → submit lagi"]
+  lp_list["Loop template Django:<br/>for setiap layanan/paket/produk/pesanan/<br/>pembayaran/album/user/jadwal"]
+  lp_code["Loop kode unik:<br/>while exists(): generate BK-/PAY- ulang"]
+  lp_reset["Loop reset password:<br/>OTP → token 10 mnt → konfirmasi"]
+  lp_throttle["Loop rate limit per IP:<br/>default 60/jam request OTP,<br/>120/jam verifikasi OTP"]
+  lp_cancel["Loop kaskade pembatalan:<br/>booking cancelled → semua reservasi<br/>reserved/in_use jadi cancelled"]
+  lp_media["Loop render gambar:<br/>tiap objek ber-image → .url →<br/>GET /media/... → cek serve → 200/404"]
+end
+
+lp_login -.-> au_login_fail
+lp_otp -.-> au_ver_check
+lp_form -.-> cu_book_err
+lp_list -.-> cu_catalog_render
+lp_code -.-> cu_book_code
+lp_reset -.-> au_confirm_reset
+lp_throttle -.-> au_forgot
+lp_cancel -.-> st_book_change
+lp_media -.-> md_req
+
+%% ============================================================================
+%% 11. PENYIMPANAN & INTEGRASI
+%% ============================================================================
+subgraph SG_DATA["11 · Penyimpanan & Integrasi Eksternal"]
+  db[("SQLite db.sqlite3<br/>DJANGO_DB_PATH / penyimpanan persisten")]
+  media_store[("Filesystem MEDIA_ROOT/media<br/>upload pengguna + seed_assets")]
+  smtp["SMTP Email<br/>OTP registrasi & reset password<br/>(fallback console/DEV)"]
+  pa["PythonAnywhere<br/>WSGI app + mapping<br/>/static/ dan /media/"]
+  whitenoise["WhiteNoise<br/>CompressedManifestStaticFilesStorage"]
+end
+
+rt_pages --> db
+rt_api --> db
+rt_admin --> db
+au_reg_send --> smtp
+au_forgot_find --> smtp
+rt_static --> whitenoise
+rt_mw --> whitenoise
+md_save --> media_store
+rt_media --> media_store
+rt_wsgi --> pa
+db --> pa
+media_store --> pa
+whitenoise --> pa
+
+%% ============================================================================
+%% KLIK KE BERKAS SUMBER (GitHub)
+%% ============================================================================
+click rt_pages "https://github.com/kimithora/web-bkmm/tree/main/pages"
+click rt_api "https://github.com/kimithora/web-bkmm/tree/main/config"
+click rt_media "https://github.com/kimithora/web-bkmm/blob/main/config/urls.py"
+click md_prod "https://github.com/kimithora/web-bkmm/blob/main/docs/deploy-pythonanywhere.md"
+click au_reg_post "https://github.com/kimithora/web-bkmm/blob/main/accounts/views.py"
+click au_ver_check "https://github.com/kimithora/web-bkmm/blob/main/accounts/services.py"
+click cu_book_post "https://github.com/kimithora/web-bkmm/blob/main/pages/views_customer.py"
+click st_dash "https://github.com/kimithora/web-bkmm/blob/main/pages/views_kelola.py"
+click api_catalog "https://github.com/kimithora/web-bkmm/tree/main/services"
+click api_bookings "https://github.com/kimithora/web-bkmm/tree/main/bookings"
+click api_schedules "https://github.com/kimithora/web-bkmm/tree/main/schedules"
+click api_invres "https://github.com/kimithora/web-bkmm/tree/main/inventory"
+click api_payments "https://github.com/kimithora/web-bkmm/tree/main/payments"
+click api_galleries "https://github.com/kimithora/web-bkmm/tree/main/galleries"
+click api_reports "https://github.com/kimithora/web-bkmm/tree/main/reports"
+
+%% ============================================================================
+%% GAYA VISUAL
+%% ============================================================================
 classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
 classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
 classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
@@ -96,10 +752,26 @@ classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
 classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
 classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
 classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
-class node_landing,node_pages toneNeutral
-class node_django_config,node_routing,node_sqlite,node_django_admin toneBlue
-class node_smtp toneTeal
-class node_register,node_password_reset,node_session,node_roles,node_otp,node_audit toneIndigo
-class node_services,node_packages,node_bookings toneAmber
-class node_schedules,node_inventory,node_payments toneMint
-class node_galleries,node_reports toneRose
+classDef tonePurple fill:#f3e8ff,stroke:#9333ea,stroke-width:1.5px,color:#581c87
+
+class cl_publik,cl_customer,cl_admin,cl_super,cl_staff toneNeutral
+class rt_wsgi,rt_mw,rt_url,rt_pages,rt_api,rt_admin,rt_static,rt_media toneBlue
+class md_upload,md_save,md_db,md_tpl,md_req,md_debug,md_dev,md_prod,md_ok,md_fix,media_store toneTeal
+class md_404 toneRose
+class au_home,au_home_loop,au_login_get,au_login_auth,au_redirect_role,au_login_form,au_login_post,au_login_empty,au_login_find,au_login_authenticate,au_login_inactive,au_login_fail,au_login_inactive_msg,au_login_ok,au_next,au_next_go,au_login_done toneIndigo
+class au_reg_get,au_reg_auth,au_reg_form,au_reg_post,au_reg_valid,au_reg_errors,au_reg_create,au_reg_issue,au_reg_send,au_reg_send_ok,au_reg_send_fail,au_reg_dev,au_reg_dev_msg,au_reg_sess toneIndigo
+class au_ver_page,au_ver_pending,au_ver_none,au_ver_action,au_ver_resend,au_ver_resend_check,au_ver_resend_msg,au_ver_otp,au_ver_empty,au_ver_check,au_ver_result,au_ver_fail,au_ver_activate,au_ver_done toneIndigo
+class au_forgot,au_forgot_find,au_forgot_resp,au_resend_reset,au_verify_reset,au_reset_token,au_confirm_reset,au_reset_check,au_reset_fail,au_reset_ok toneIndigo
+class au_api_login,au_api_login_res,au_api_login_401,au_api_login_ok,au_api_logout,au_api_me,au_api_chpw,au_api_users tonePurple
+class ro_role_check,ro_super,ro_admin,ro_client,ro_deco_login,ro_not_auth,ro_staff_only,ro_non_staff,ro_non_super,ro_ok_kelola,ro_ok_customer,ro_ok_admin toneAmber
+class cu_catalog,cu_catalog_filter,cu_catalog_render,cu_book_get,cu_book_check,cu_book_form,cu_book_post,cu_book_valid,cu_book_err,cu_book_tx,cu_book_code,cu_book_create,cu_book_inv,cu_book_inv_yes,cu_book_item,cu_book_done toneAmber
+class cu_orders,cu_detail,cu_pay_post,cu_pay_valid,cu_pay_err,cu_pay_save,cu_pay_done,cu_profile,cu_prof_action,cu_prof_pass,cu_prof_data,cu_prof_save toneAmber
+class st_dash,st_services,st_services_act,st_svc_del,st_svc_toggle,st_svc_save,st_svc_list,st_packages,st_pkg_act,st_pkg_del,st_pkg_save,st_pkg_list toneMint
+class st_bookings,st_book_act,st_book_check,st_book_err,st_book_change,st_book_list,st_schedules,st_sched_act,st_sched_status,st_sched_del,st_sched_save,st_sched_list toneMint
+class st_inventory,st_inv_act,st_inv_del,st_inv_toggle,st_inv_cat,st_inv_save,st_inv_list,st_payments,st_pay_act,st_pay_err,st_pay_verify,st_pay_reject,st_pay_list toneMint
+class st_galleries,st_gal_act,st_gal_del,st_gal_toggle,st_gal_img,st_gal_new,st_gal_list,st_reports,st_rep_act,st_rep_del,st_rep_save,st_rep_list,st_users,st_usr_act,st_usr_toggle,st_usr_role,st_usr_create,st_usr_list,st_logout toneMint
+class api_auth,api_catalog,api_catalog_auth,api_catalog_pub,api_catalog_admin,api_bookings,api_book_q,api_book_scope,api_book_admin,api_book_actions toneBlue
+class api_schedules,api_sched_q,api_sched_pub,api_sched_admin,api_invres,api_payments,api_pay_q,api_pay_scope,api_pay_admin,api_galleries,api_gal_q,api_gal_pub,api_gal_admin,api_reports,api_filters toneBlue
+class b_pending,b_confirmed,b_cancelled,b_completed,p_pending,p_verified,p_rejected,p_expired,r_reserved,r_in_use,r_returned,r_cancelled,s_scheduled,s_done,s_cancelled,o_created,o_used,o_retry,o_locked,o_expired toneRose
+class lp_login,lp_otp,lp_form,lp_list,lp_code,lp_reset,lp_throttle,lp_cancel,lp_media toneNeutral
+class db,smtp,pa,whitenoise toneTeal

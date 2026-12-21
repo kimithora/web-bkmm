@@ -15,6 +15,7 @@
         <select class="form-select" id="id_source_type" name="source_type" required>
           <option value="service" {% if source_type == 'service' %}selected{% endif %}>Layanan</option>
           <option value="package" {% if source_type == 'package' %}selected{% endif %}>Paket</option>
+          <option value="inventory" {% if source_type == 'inventory' %}selected{% endif %}>Produk / Perlengkapan</option>
         </select>
       </div>
 
@@ -24,7 +25,7 @@
           <option value="">— pilih layanan —</option>
           {% for service in services %}
             <option value="{{ service.pk }}"
-              {% if source_type != 'package' and prefill == service.pk|stringformat:'s' %}selected{% endif %}>
+              {% if source_type == 'service' and prefill == service.pk|stringformat:'s' %}selected{% endif %}>
               {{ service.name }} — Rp{{ service.price|floatformat:0 }} ({{ service.category.name }})
             </option>
           {% endfor %}
@@ -44,6 +45,22 @@
         </select>
       </div>
 
+      <div class="mb-3" id="inventoryWrap" hidden>
+        <label class="form-label" for="id_inventory">Pilih produk / perlengkapan</label>
+        <select class="form-select" id="id_inventory" name="source_id">
+          <option value="">— pilih produk —</option>
+          {% for item in inventory_items %}
+            <option value="{{ item.pk }}"
+              {% if source_type == 'inventory' and prefill == item.pk|stringformat:'s' %}selected{% endif %}>
+              {{ item.name }} — Rp{{ item.rental_price_per_day|floatformat:0 }}/hari (stok {{ item.stock_total }})
+            </option>
+          {% endfor %}
+        </select>
+        <div class="form-text" id="inventoryHint" hidden>
+          Sewa dihitung per hari berdasarkan tanggal mulai dan selesai sewa.
+        </div>
+      </div>
+
       <div class="mb-3">
         <label class="form-label" for="id_quantity">Jumlah</label>
         <input type="number" class="form-control" id="id_quantity" name="quantity"
@@ -52,12 +69,12 @@
 
       <div class="row g-3 mb-3">
         <div class="col-md-6">
-          <label class="form-label" for="id_start">Waktu mulai acara</label>
+          <label class="form-label" for="id_start" id="startLabel">Waktu mulai acara</label>
           <input type="datetime-local" class="form-control" id="id_start" name="event_start_at"
                  value="{{ form_values.event_start_at|default:'' }}" required>
         </div>
         <div class="col-md-6">
-          <label class="form-label" for="id_end">Waktu selesai acara</label>
+          <label class="form-label" for="id_end" id="endLabel">Waktu selesai acara</label>
           <input type="datetime-local" class="form-control" id="id_end" name="event_end_at"
                  value="{{ form_values.event_end_at|default:'' }}">
         </div>
@@ -92,18 +109,30 @@
     var type = document.getElementById('id_source_type');
     var serviceWrap = document.getElementById('serviceWrap');
     var packageWrap = document.getElementById('packageWrap');
+    var inventoryWrap = document.getElementById('inventoryWrap');
     var serviceSel = document.getElementById('id_service');
     var packageSel = document.getElementById('id_package');
+    var inventorySel = document.getElementById('id_inventory');
+    var inventoryHint = document.getElementById('inventoryHint');
+    var startLabel = document.getElementById('startLabel');
+    var endLabel = document.getElementById('endLabel');
     var form = document.querySelector('form');
 
     function sync() {
       var isPackage = type.value === 'package';
-      serviceWrap.hidden = isPackage;
+      var isInventory = type.value === 'inventory';
+      serviceWrap.hidden = isPackage || isInventory;
       packageWrap.hidden = !isPackage;
+      inventoryWrap.hidden = !isInventory;
+      inventoryHint.hidden = !isInventory;
+      startLabel.textContent = isInventory ? 'Tanggal mulai sewa' : 'Waktu mulai acara';
+      endLabel.textContent = isInventory ? 'Tanggal selesai sewa' : 'Waktu selesai acara';
       // Nama input source_id dipindahkan ke select yang aktif agar tidak ganda.
-      serviceSel.disabled = isPackage;
+      serviceSel.disabled = isPackage || isInventory;
       packageSel.disabled = !isPackage;
+      inventorySel.disabled = !isInventory;
       if (isPackage) packageSel.name = 'source_id';
+      else if (isInventory) inventorySel.name = 'source_id';
       else serviceSel.name = 'source_id';
     }
 
@@ -111,15 +140,28 @@
     sync();
 
     form.addEventListener('submit', function (event) {
-      var active = type.value === 'package' ? packageSel : serviceSel;
+      var active = serviceSel;
+      var activeLabel = 'layanan';
+      if (type.value === 'package') {
+        active = packageSel;
+        activeLabel = 'paket';
+      } else if (type.value === 'inventory') {
+        active = inventorySel;
+        activeLabel = 'produk/perlengkapan';
+      }
       if (!active.value) {
         event.preventDefault();
-        alert('Pilih ' + (type.value === 'package' ? 'paket' : 'layanan') + ' yang ingin dipesan.');
+        alert('Pilih ' + activeLabel + ' yang ingin dipesan.');
         return;
       }
       if (!document.getElementById('id_start').value) {
         event.preventDefault();
-        alert('Waktu mulai acara wajib diisi.');
+        alert(type.value === 'inventory' ? 'Tanggal mulai sewa wajib diisi.' : 'Waktu mulai acara wajib diisi.');
+        return;
+      }
+      if (type.value === 'inventory' && !document.getElementById('id_end').value) {
+        event.preventDefault();
+        alert('Tanggal selesai sewa wajib diisi.');
       }
     });
   })();

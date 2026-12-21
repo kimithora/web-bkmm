@@ -45,7 +45,11 @@
     <div class="row g-3">
       {% for service in services %}
       <div class="col-md-6 col-xl-4">
-        <div class="card service-card border-0 shadow-sm h-100">
+        <div class="card service-card border-0 shadow-sm h-100 overflow-hidden">
+          {% if service.image %}
+          <img src="{{ service.image.url }}" alt="{{ service.name }}"
+               class="w-100" style="aspect-ratio: 4 / 3; object-fit: cover;">
+          {% endif %}
           <div class="card-body d-flex flex-column">
             <div class="d-flex justify-content-between align-items-start">
               <i class="bi bi-bag-check service-icon"></i>
@@ -87,6 +91,73 @@
   </div>
 </div>
 
+<!-- Produk / Inventaris -->
+<div class="card-soft mb-4" id="produk">
+  <div class="card-body">
+    <div class="card-title-row">
+      <h2><i class="bi bi-bag-heart me-2 text-warning"></i>Produk &amp; Perlengkapan</h2>
+      <span class="small text-muted">{{ inventory_items|length }} produk</span>
+    </div>
+
+    {% if inventory_items %}
+    <div class="row g-3">
+      {% for item in inventory_items %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card service-card border-0 shadow-sm h-100 overflow-hidden">
+          {% if item.image %}
+          <img src="{{ item.image.url }}" alt="{{ item.name }}"
+               class="w-100 bg-light" style="aspect-ratio: 4 / 3; object-fit: cover;">
+          {% else %}
+          <div class="w-100 d-flex align-items-center justify-content-center bg-light text-muted"
+               style="aspect-ratio: 4 / 3;">
+            <i class="bi bi-image fs-1"></i>
+          </div>
+          {% endif %}
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge text-bg-light border">{{ item.category.name }}</span>
+              <span class="badge {% if item.stock_total <= 2 %}text-bg-danger{% else %}text-bg-success{% endif %}">
+                Stok {{ item.stock_total }}
+              </span>
+            </div>
+            <h3 class="h6 fw-bold mb-1">{{ item.name }}</h3>
+            <p class="small text-muted flex-grow-1">
+              {{ item.description|truncatewords:18|default:'Perlengkapan budaya BKMM.' }}
+            </p>
+            <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+              <span class="price">Rp{{ item.rental_price_per_day|floatformat:0|intcomma }}<span class="small text-muted fw-normal">/hari</span></span>
+              <span class="small text-muted">{{ item.get_condition_status_display }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+              {% if item.stock_total > 0 and item.condition_status == 'baik' %}
+                {% if user.is_authenticated and not user.is_admin_level %}
+                  <a href="{% url 'pages:booking_create' %}?item={{ item.pk }}" class="btn btn-gold btn-sm">
+                    <i class="bi bi-cart-plus me-1"></i>Sewa
+                  </a>
+                {% elif user.is_authenticated %}
+                  <span class="small text-muted">staf</span>
+                {% else %}
+                  <a href="{% url 'pages:login' %}?next=/booking/?item={{ item.pk }}"
+                     class="btn btn-outline-dark btn-sm">Sewa</a>
+                {% endif %}
+              {% else %}
+                <span class="badge text-bg-secondary">Tidak tersedia</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="bi bi-bag-x"></i>
+      Belum ada produk perlengkapan{% if query %} yang cocok{% endif %}.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
 <!-- Paket -->
 <div class="card-soft" id="paket">
   <div class="card-body">
@@ -99,7 +170,7 @@
     <div class="row g-3">
       {% for package in packages %}
       <div class="col-md-6 col-xl-4">
-        <div class="card service-card border-0 shadow-sm h-100">
+        <div class="card service-card border-0 shadow-sm h-100 overflow-hidden">
           <div class="card-body d-flex flex-column">
             <i class="bi bi-box-seam service-icon"></i>
             <h3 class="h6 fw-bold mt-2 mb-1">{{ package.name }}</h3>

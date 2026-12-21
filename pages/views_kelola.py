@@ -290,7 +290,9 @@ def bookings(request):
     status_filter = request.GET.get('status', '')
     query = request.GET.get('q', '').strip()
 
-    bookings_qs = Booking.objects.select_related('customer').prefetch_related('items')
+    bookings_qs = Booking.objects.select_related('customer').prefetch_related(
+        'items', 'inventory_reservations__item'
+    )
     if status_filter:
         bookings_qs = bookings_qs.filter(status=status_filter)
     if query:
@@ -307,7 +309,10 @@ def bookings(request):
         detail = (
             Booking.objects.filter(pk=detail_id)
             .select_related('customer')
-            .prefetch_related('items', 'payments', 'status_histories__changed_by')
+            .prefetch_related(
+                'items', 'payments', 'status_histories__changed_by',
+                'inventory_reservations__item',
+            )
             .first()
         )
 
@@ -458,6 +463,7 @@ def inventory(request):
         sku = request.POST.get('sku', '').strip()
         name = request.POST.get('name', '').strip()
         price = _money(request.POST.get('rental_price_per_day'))
+        image = request.FILES.get('image')
 
         if category is None:
             messages.error(request, 'Kategori wajib dipilih.')
@@ -477,6 +483,8 @@ def inventory(request):
                 ),
                 'is_active': request.POST.get('is_active') == 'on',
             }
+            if image is not None:
+                defaults['image'] = image
             pk = request.POST.get('pk')
             if pk and InventoryItem.objects.filter(pk=pk).exists():
                 item = InventoryItem.objects.filter(pk=pk).first()

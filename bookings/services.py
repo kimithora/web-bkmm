@@ -31,6 +31,13 @@ def change_booking_status(booking, new_status, changed_by=None, note=""):
         )
     booking.status = new_status
     booking.save(update_fields=["status", "updated_at"])
+    if new_status == BookingStatus.CANCELLED:
+        from inventory.models import InventoryReservation, ReservationStatus
+
+        InventoryReservation.objects.filter(
+            booking=booking,
+            status__in=[ReservationStatus.RESERVED, ReservationStatus.IN_USE],
+        ).update(status=ReservationStatus.CANCELLED)
     return BookingStatusHistory.objects.create(
         booking=booking, changed_by=changed_by, status=new_status, note=note
     )

@@ -26,7 +26,11 @@ NEW_STRONG = "BaruKuat456!"
 
 
 def extract_otp(message):
-    match = re.search(r"Kode OTP Anda:\s*(\d{6})", message.body)
+    # Format baru: kode berdiri sendiri di baris tersendiri ("    123456");
+    # format lama: "Kode OTP Anda: 123456".
+    match = re.search(r"^\s*(\d{6})\s*$", message.body, re.MULTILINE)
+    if not match:
+        match = re.search(r"Kode OTP Anda:\s*(\d{6})", message.body)
     assert match, f"OTP tidak ditemukan di email: {message.body}"
     return match.group(1)
 

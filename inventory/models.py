@@ -98,6 +98,18 @@ class InventoryReservation(models.Model):
         if self.reserved_from and self.reserved_to and self.reserved_to < self.reserved_from:
             raise ValidationError({"reserved_to": "Tanggal selesai tidak boleh sebelum tanggal mulai."})
 
+    @property
+    def duration_days(self):
+        if self.reserved_from and self.reserved_to:
+            return (self.reserved_to - self.reserved_from).days + 1
+        return 1
+
+    @property
+    def subtotal(self):
+        if self.unit_price_per_day is None:
+            return Decimal("0")
+        return self.unit_price_per_day * self.quantity * self.duration_days
+
     def save(self, *args, **kwargs):
         if self.unit_price_per_day is None and self.item_id:
             self.unit_price_per_day = self.item.rental_price_per_day

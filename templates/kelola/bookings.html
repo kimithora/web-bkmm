@@ -69,9 +69,22 @@
             <span>{{ item.quantity }}× {{ item.item_name }}</span>
             <span class="fw-semibold">Rp{{ item.subtotal|floatformat:0|intcomma }}</span>
           </li>
-          {% empty %}
-          <li class="list-group-item px-0 text-muted small">Tidak ada item.</li>
           {% endfor %}
+          {% for res in detail.inventory_reservations.all %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>
+              {{ res.quantity }}× {{ res.item.name }}
+              <span class="small text-muted d-block">
+                {{ res.reserved_from|date:'d M Y' }} s/d {{ res.reserved_to|date:'d M Y' }}
+                ({{ res.duration_days }} hari)
+              </span>
+            </span>
+            <span class="fw-semibold">Rp{{ res.subtotal|floatformat:0|intcomma }}</span>
+          </li>
+          {% endfor %}
+          {% if not detail.items.all and not detail.inventory_reservations.all %}
+          <li class="list-group-item px-0 text-muted small">Tidak ada item.</li>
+          {% endif %}
         </ul>
 
         <h3 class="h6 fw-bold">Riwayat status</h3>

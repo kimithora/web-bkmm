@@ -44,6 +44,18 @@
             <span class="fw-semibold">Rp{{ item.subtotal|floatformat:0|intcomma }}</span>
           </li>
           {% endfor %}
+          {% for res in inventory_reservations %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>
+              {{ res.quantity }}× {{ res.item.name }}
+              <span class="small text-muted d-block">
+                Rp{{ res.unit_price_per_day|floatformat:0|intcomma }} / hari × {{ res.duration_days }} hari
+                <br>{{ res.reserved_from|date:'d M Y' }} s/d {{ res.reserved_to|date:'d M Y' }}
+              </span>
+            </span>
+            <span class="fw-semibold">Rp{{ res.subtotal|floatformat:0|intcomma }}</span>
+          </li>
+          {% endfor %}
           <li class="list-group-item px-0 d-flex justify-content-between bg-light">
             <span class="fw-bold">Total</span>
             <span class="fw-bold">Rp{{ booking.total_price|floatformat:0|intcomma }}</span>

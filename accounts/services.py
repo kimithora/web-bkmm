@@ -169,18 +169,37 @@ def issue_otp_challenge(user, purpose):
 def send_otp_email(user, purpose, code):
     """Kirim OTP ke email user. Kode asli hanya muncul di email ini."""
     if purpose == "registration":
-        subject = "Kode Verifikasi Registrasi BKMM"
-        intro = "Gunakan kode OTP berikut untuk menyelesaikan registrasi akun Anda:"
+        subject = "Kode Verifikasi OTP LAREH"
+        intro = (
+            "Untuk melanjutkan proses verifikasi akun Anda, silakan gunakan "
+            "kode One-Time Password (OTP) berikut:"
+        )
     else:
-        subject = "Kode Reset Password BKMM"
-        intro = "Gunakan kode OTP berikut untuk mengatur ulang password Anda:"
+        subject = "Kode Reset Password LAREH"
+        intro = (
+            "Untuk melanjutkan proses pengaturan ulang password Anda, silakan "
+            "gunakan kode One-Time Password (OTP) berikut:"
+        )
     body = (
-        f"Halo {user.username},\n\n"
+        "Yth. Pengguna LAREH,\n\n"
+        "Terima kasih telah menggunakan layanan "
+        "LAREH – Rantak Alam Wedding Organizer.\n\n"
         f"{intro}\n\n"
-        f"Kode OTP Anda: {code}\n\n"
-        f"Kode berlaku selama {OTP_TTL_MINUTES} menit dan hanya dapat digunakan satu kali.\n"
-        "Jangan bagikan kode ini kepada siapa pun, termasuk pihak yang mengaku dari BKMM.\n"
-        "Jika Anda tidak meminta kode ini, abaikan email ini.\n"
+        f"    {code}\n\n"
+        f"Kode OTP ini berlaku selama {OTP_TTL_MINUTES} menit sejak email diterima.\n"
+        "\n"
+        "Penting untuk diperhatikan:\n"
+        "- Jangan membagikan kode OTP kepada siapa pun.\n"
+        "- Tim LAREH tidak pernah meminta kode OTP melalui telepon maupun pesan pribadi.\n"
+        "- Apabila Anda tidak merasa melakukan permintaan verifikasi, abaikan email ini.\n"
+        "\n"
+        "Terima kasih telah mempercayakan kebutuhan layanan Anda kepada LAREH.\n"
+        "\n"
+        "Hormat kami,\n"
+        "\n"
+        "Tim LAREH\n"
+        "Rantak Alam\n"
+        "BKMM\n"
     )
     send_mail(
         subject,

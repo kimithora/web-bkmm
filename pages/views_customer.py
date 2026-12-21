@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -12,6 +13,8 @@ from django.views.decorators.http import require_http_methods
 from accounts.serializers import ChangePasswordSerializer, UpdateMeSerializer
 from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory
 from bookings.services import change_booking_status
+from inventory.models import InventoryItem, InventoryReservation, ReservationStatus
+from inventory.services import available_stock, estimate_rental_total
 from packages.models import ServicePackage
 from payments.models import Payment, PaymentMethod, PaymentType
 from services.models import Service, ServiceCategory
@@ -53,11 +56,21 @@ def catalog(request):
             Q(name__icontains=query) | Q(description__icontains=query)
         )
 
+    inventory_items = InventoryItem.objects.filter(is_active=True).select_related('category')
+    if query:
+        inventory_items = inventory_items.filter(
+            Q(name__icontains=query)
+            | Q(description__icontains=query)
+            | Q(sku__icontains=query)
+            | Q(category__name__icontains=query)
+        )
+
     return render(request, 'customer/catalog.html', {
         'page_title': 'Katalog Layanan',
         'page_subtitle': 'Pilih layanan atau paket yang ingin Anda pesan.',
         'services': services,
         'packages': packages,
+        'inventory_items': inventory_items,
         'categories': ServiceCategory.objects.all(),
         'query': query,
         'active_category': category_id,
@@ -73,9 +86,12 @@ def catalog(request):
 def booking_create(request):
     services = Service.objects.filter(is_active=True).select_related('category')
     packages = ServicePackage.objects.filter(is_active=True)
+    inventory_items = InventoryItem.objects.filter(is_active=True).select_related('category')
 
     if request.method == 'POST':
         source_type = request.POST.get('source_type', 'service')
+        if source_type not in ('service', 'package', 'inventory'):
+            source_type = 'service'
         source_id = request.POST.get('source_id', '')
         quantity_raw = request.POST.get('quantity', '1')
         start_raw = request.POST.get('event_start_at', '')
@@ -89,6 +105,9 @@ def booking_create(request):
         if source_type == 'package':
             source = packages.filter(pk=source_id).first() if source_id else None
             source_label = 'paket'
+        elif source_type == 'inventory':
+            source = inventory_items.filter(pk=source_id).first() if source_id else None
+            source_label = 'produk'
         else:
             source = services.filter(pk=source_id).first() if source_id else None
             source_label = 'layanan'
@@ -110,36 +129,68 @@ def booking_create(request):
             errors.append('Format waktu selesai tidak valid.')
         if start_at and end_at and end_at <= start_at:
             errors.append('Waktu selesai harus setelah waktu mulai.')
+        if source_type == 'inventory' and end_at is None:
+            errors.append('Tanggal selesai sewa wajib diisi untuk produk/perlengkapan.')
 
         if not location:
             errors.append('Lokasi acara wajib diisi.')
+
+        if source_type == 'inventory' and source is not None and start_at and end_at:
+            if quantity > source.stock_total:
+                errors.append(f'Stok {source.name} hanya tersedia {source.stock_total}.')
+            else:
+                sisa = available_stock(source, start_at.date(), end_at.date())
+                if quantity > sisa:
+                    errors.append(
+                        f'Stok {source.name} pada tanggal tersebut hanya tersedia {sisa}.'
+                    )
 
         if errors:
             for error in errors:
                 messages.error(request, error)
         else:
-            booking = Booking.objects.create(
-                customer=request.user,
-                status=BookingStatus.PENDING,
-                event_start_at=start_at,
-                event_end_at=end_at,
-                event_location=location,
-                notes=notes,
-            )
-            item = BookingItem.objects.create(
-                booking=booking,
-                service=source if source_type != 'package' else None,
-                package=source if source_type == 'package' else None,
-                quantity=quantity,
-            )
-            booking.total_price = item.subtotal
-            booking.save(update_fields=['total_price', 'updated_at'])
-            BookingStatusHistory.objects.create(
-                booking=booking,
-                status=BookingStatus.PENDING,
-                note='Pesanan dibuat oleh pelanggan.',
-                changed_by=request.user,
-            )
+            with transaction.atomic():
+                booking = Booking.objects.create(
+                    customer=request.user,
+                    status=BookingStatus.PENDING,
+                    event_start_at=start_at,
+                    event_end_at=end_at,
+                    event_location=location,
+                    notes=notes,
+                )
+                if source_type == 'inventory':
+                    reserved_from = start_at.date()
+                    reserved_to = end_at.date()
+                    total = estimate_rental_total(
+                        source, quantity, reserved_from, reserved_to
+                    )
+                    InventoryReservation.objects.create(
+                        booking=booking,
+                        item=source,
+                        quantity=quantity,
+                        unit_price_per_day=source.rental_price_per_day,
+                        reserved_from=reserved_from,
+                        reserved_to=reserved_to,
+                        status=ReservationStatus.RESERVED,
+                        notes=notes,
+                    )
+                    booking.total_price = total
+                    booking.save(update_fields=['total_price', 'updated_at'])
+                else:
+                    item = BookingItem.objects.create(
+                        booking=booking,
+                        service=source if source_type == 'service' else None,
+                        package=source if source_type == 'package' else None,
+                        quantity=quantity,
+                    )
+                    booking.total_price = item.subtotal
+                    booking.save(update_fields=['total_price', 'updated_at'])
+                BookingStatusHistory.objects.create(
+                    booking=booking,
+                    status=BookingStatus.PENDING,
+                    note='Pesanan dibuat oleh pelanggan.',
+                    changed_by=request.user,
+                )
             messages.success(
                 request,
                 f'Pesanan {booking.booking_code} berhasil dikirim. '
@@ -147,21 +198,28 @@ def booking_create(request):
             )
             return redirect('pages:order_detail', pk=booking.pk)
 
-    # Prefill dari tautan "Pesan" pada katalog.
-    prefill = request.GET.get('service') or request.POST.get('source_id') or ''
-    prefill_type = 'package' if request.GET.get('package') else 'service'
-    if request.GET.get('package'):
+    # Prefill dari tautan "Pesan"/"Sewa" pada katalog.
+    prefill = request.POST.get('source_id') or request.GET.get('service') or ''
+    prefill_type = 'service'
+    if request.POST.get('source_type') in ('service', 'package', 'inventory'):
+        prefill_type = request.POST.get('source_type')
+    elif request.GET.get('package'):
+        prefill_type = 'package'
         prefill = request.GET.get('package')
+    elif request.GET.get('item'):
+        prefill_type = 'inventory'
+        prefill = request.GET.get('item')
 
     return render(request, 'customer/booking.html', {
         'page_title': 'Formulir Pemesanan',
         'page_subtitle': 'Isi data berikut untuk mengajukan pesanan layanan.',
         'services': services,
         'packages': packages,
+        'inventory_items': inventory_items,
         'prefill': prefill,
         'prefill_type': prefill_type,
-        'source_type': request.POST.get('source_type', prefill_type),
-        'source_id': request.POST.get('source_id', prefill),
+        'source_type': prefill_type,
+        'source_id': prefill,
         'form_values': request.POST,
     })
 
@@ -173,7 +231,9 @@ def booking_create(request):
 @customer_page
 @require_http_methods(['GET'])
 def order_list(request):
-    bookings = Booking.objects.filter(customer=request.user).prefetch_related('items')
+    bookings = Booking.objects.filter(customer=request.user).prefetch_related(
+        'items', 'inventory_reservations__item'
+    )
     status_filter = request.GET.get('status', '')
     if status_filter:
         bookings = bookings.filter(status=status_filter)
@@ -191,7 +251,9 @@ def order_list(request):
 @require_http_methods(['GET', 'POST'])
 def order_detail(request, pk):
     booking = get_object_or_404(
-        Booking.objects.prefetch_related('items', 'payments', 'status_histories'),
+        Booking.objects.prefetch_related(
+            'items', 'payments', 'status_histories', 'inventory_reservations__item'
+        ),
         pk=pk,
         customer=request.user,
     )
@@ -240,6 +302,7 @@ def order_detail(request, pk):
         'page_title': f'Pesanan {booking.booking_code}',
         'page_subtitle': booking.get_status_display(),
         'booking': booking,
+        'inventory_reservations': booking.inventory_reservations.all(),
         'payments': booking.payments.all(),
         'history': booking.status_histories.select_related('changed_by'),
         'payment_types': PaymentType.choices,

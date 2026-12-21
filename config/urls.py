@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 urlpatterns = [
     # Halaman web (server-rendered) — urutan pertama agar rute halaman menang.
@@ -22,3 +23,17 @@ if settings.DEBUG:
     from django.conf.urls.static import static
 
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
+    # Production (mis. PythonAnywhere dengan DEBUG=False): WhiteNoise hanya
+    # menyajikan STATIC_ROOT, bukan file upload pengguna di MEDIA_ROOT. Rute
+    # fallback ini membuat /media/... tetap dilayani walaupun mapping "Static
+    # files" di dashboard PythonAnywhere belum diatur. Untuk performa terbaik,
+    # tetap arahkan /media/ ke /home/<username>/web-bkmm/media di dashboard.
+    _media_prefix = settings.MEDIA_URL.lstrip('/')
+    urlpatterns += [
+        re_path(
+            rf'^{_media_prefix}(?P<path>.*)$',
+            serve,
+            {'document_root': settings.MEDIA_ROOT},
+        ),
+    ]

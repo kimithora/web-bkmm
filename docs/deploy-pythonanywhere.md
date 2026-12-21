@@ -58,6 +58,38 @@ cd ~/web-bkmm
 
 `collectstatic` mengisi `staticfiles/` (sudah di-gitignore) — wajib sebelum web app jalan.
 
+### Media upload (`/media/`) — wajib agar gambar tidak 404
+
+File yang diunggah pengguna (gambar layanan/inventaris, sampul/foto galeri, bukti
+pembayaran, file laporan) disimpan ke `MEDIA_ROOT` = `/home/<username>/web-bkmm/media`
+dan **tidak ikut git** (folder `media/` ada di `.gitignore`).
+
+WhiteNoise hanya menyajikan file statis (`staticfiles/`), bukan media. Saat
+`DEBUG=False`, Django tidak lagi otomatis melayani `/media/`. Karena itu lakukan
+salah satu (disarankan keduanya):
+
+1. **Mapping Static files di dashboard PythonAnywhere** (disarankan, paling cepat):
+   - Buka tab **Web** → bagian **Static files** → **Add a new static file mapping**
+   - **URL**: `/media/`
+   - **Directory**: `/home/<username>/web-bkmm/media`
+   - Klik **Reload** web app.
+
+2. **Fallback di kode (sudah disiapkan di `config/urls.py`)**: ketika
+   `DEBUG=False`, rute `re_path(r'^media/...')` memakai `django.views.static.serve`
+   sehingga `/media/` tetap dilayani walau mapping dashboard belum dibuat. Mapping
+   dashboard tetap lebih disarankan untuk performa.
+
+Untuk mengisi gambar contoh katalog inventaris di server, jalankan:
+
+```bash
+cd ~/web-bkmm
+.venv/bin/python manage.py seed_inventory_catalog
+```
+
+Cek cepat: buka `https://<username>.pythonanywhere.com/media/<path-file-yang-ada>`
+→ harus tampil gambarnya, bukan `404 Not Found`. Jika masih 404, pastikan file
+benar-benar ada di `/home/<username>/web-bkmm/media/...` dan web app sudah di-reload.
+
 ## Langkah 5 — WSGI config
 
 Di tab **Web**, set:
