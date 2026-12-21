@@ -25,6 +25,20 @@ from services.models import Service, ServiceCategory
 from .helpers import home_for, is_safe_next
 
 
+def _email_unconfigured():
+    """True bila email OTP tidak akan benar-benar sampai ke inbox.
+
+    Berlaku untuk backend console (hanya cetak ke log) maupun SMTP yang
+    kredensialnya belum diisi. Pada kondisi ini kode OTP ditampilkan di layar
+    agar pengguna tetap bisa menyelesaikan registrasi/verifikasi.
+    """
+    if 'console' in settings.EMAIL_BACKEND:
+        return True
+    if settings.EMAIL_BACKEND.endswith('smtp.EmailBackend'):
+        return not (settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)
+    return False
+
+
 # --------------------------------------------------------------------- #
 # Beranda
 # --------------------------------------------------------------------- #
@@ -125,28 +139,39 @@ def register_page(request):
         form_values = {key: request.POST.get(key, '').strip()
                        for key in RegisterSerializer.Meta.fields}
         form_values['role'] = request.POST.get('role', Role.CLIENT)
+        # DateField DRF menolak string kosong ('') — kirim None (allow_null=True).
+        # Tanpa ini registrasi selalu gagal validasi tanpa pesan error apa pun
+        # karena field birth_date tidak ada di template.
+        if not form_values.get('birth_date'):
+            form_values['birth_date'] = None
         serializer = RegisterSerializer(data=form_values)
 
         if serializer.is_valid():
             user = serializer.save()  # akun nonaktif sampai OTP diverifikasi
             code = None
+            send_failed = False
             try:
                 _challenge, code = issue_otp_challenge(user, OTPPurpose.REGISTRATION)
                 send_otp_email(user, OTPPurpose.REGISTRATION, code)
             except OTPCooldownError as exc:
+                code = None
                 messages.warning(request, str(exc))
             except Exception:  # noqa: BLE001 — SMTP gagal: user bisa minta kirim ulang
+                send_failed = True
+
+            request.session['pending_verify_user'] = user.pk
+            # Email backend console (atau SMTP tanpa kredensial) berarti email
+            # TIDAK benar-benar terkirim — tampilkan kodenya di layar agar
+            # registrasi tetap bisa diselesaikan.
+            if code and _email_unconfigured():
+                messages.warning(request, f'[DEV] Kode OTP untuk {user.email}: {code}')
+            elif send_failed:
                 messages.warning(
                     request,
                     'Akun berhasil dibuat tetapi email OTP gagal dikirim. '
                     'Gunakan tombol kirim ulang di halaman verifikasi.',
                 )
-
-            request.session['pending_verify_user'] = user.pk
-            # Development: email ditampilkan di console, jadi tampilkan juga di layar.
-            if code and settings.DEBUG and 'console' in settings.EMAIL_BACKEND:
-                messages.warning(request, f'[DEV] Kode OTP untuk {user.email}: {code}')
-            else:
+            elif code:
                 messages.info(
                     request,
                     'Registrasi berhasil. Kode OTP verifikasi telah dikirim ke email Anda.',
@@ -180,17 +205,22 @@ def verify_page(request):
     if request.method == 'POST':
         if request.POST.get('action') == 'resend':
             code = None
+            send_failed = False
             try:
                 _challenge, code = issue_otp_challenge(user, OTPPurpose.REGISTRATION)
                 send_otp_email(user, OTPPurpose.REGISTRATION, code)
-                if code and settings.DEBUG and 'console' in settings.EMAIL_BACKEND:
-                    messages.warning(request, f'[DEV] Kode OTP baru untuk {user.email}: {code}')
-                else:
-                    messages.info(request, 'Kode OTP baru telah dikirim ke email Anda.')
             except OTPCooldownError as exc:
+                code = None
                 messages.warning(request, str(exc))
             except Exception:  # noqa: BLE001
+                send_failed = True
+
+            if code and _email_unconfigured():
+                messages.warning(request, f'[DEV] Kode OTP baru untuk {user.email}: {code}')
+            elif send_failed:
                 messages.error(request, 'Email OTP gagal dikirim. Coba lagi nanti.')
+            elif code:
+                messages.info(request, 'Kode OTP baru telah dikirim ke email Anda.')
             return redirect('pages:verify')
 
         otp = request.POST.get('otp', '').strip()
