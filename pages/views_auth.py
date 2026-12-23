@@ -1,8 +1,12 @@
-"""Halaman publik & autentikasi: beranda, masuk, keluar, registrasi, verifikasi OTP."""
+"""Halaman publik & autentikasi: beranda, masuk, keluar, registrasi, verifikasi OTP, syarat & ketentuan."""
 
+from pathlib import Path
+
+import markdown as md
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -246,4 +250,29 @@ def verify_page(request):
         'page_subtitle': f'Kode OTP 6 digit dikirim ke {user.email}.',
         'email': user.email,
         'username': user.username,
+    })
+
+
+# --------------------------------------------------------------------- #
+# Syarat dan Ketentuan Layanan
+# --------------------------------------------------------------------- #
+
+@require_http_methods(['GET'])
+def terms_page(request):
+    """Halaman Syarat dan Ketentuan Layanan.
+
+    Isi halaman diambil berkas 'Terms and Conditions.md' di root proyek
+    lalu dirender menjadi HTML agar dapat ditampilkan di browser.
+    """
+    md_path = Path(settings.BASE_DIR) / 'Terms and Conditions.md'
+    if not md_path.exists():
+        raise Http404('Berkas syarat dan ketentuan tidak tersedia.')
+
+    raw = md_path.read_text(encoding='utf-8')
+    terms_html = md.markdown(raw, extensions=['tables', 'fenced_code'])
+
+    return render(request, 'pages/terms.html', {
+        'page_title': 'Syarat dan Ketentuan — Lareh',
+        'page_subtitle': 'Ketentuan penggunaan layanan Lareh yang wajib disetujui saat mendaftar.',
+        'terms_html': terms_html,
     })

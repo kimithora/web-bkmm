@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}Syarat dan Ketentuan Layanan{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .terms-wrap {
+    max-height: 72vh;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    background: #fff;
+    padding: 1rem 1.25rem;
+    font-size: 0.925rem;
+    line-height: 1.65;
+    color: #212529;
+  }
+  .terms-wrap h1,
+  .terms-wrap h2,
+  .terms-wrap h3 {
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: #111;
+  }
+  .terms-wrap h1 {
+    font-size: 1.35rem;
+    border-bottom: 2px solid #e8b93a;
+    padding-bottom: 0.3rem;
+  }
+  .terms-wrap h2 {
+    font-size: 1.15rem;
+    color: #8a6d1b;
+  }
+  .terms-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.75rem 0;
+    font-size: 0.85rem;
+  }
+  .terms-wrap th,
+  .terms-wrap td {
+    border: 1px solid #dee2e6;
+    padding: 0.4rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  .terms-wrap th {
+    background: #f8f9ca;
+  }
+  .terms-wrap ul,
+  .terms-wrap ol {
+    margin-left: 1.25rem;
+    margin: 0.5rem 0;
+  }
+  .terms-wrap p {
+    margin: 0.5rem 0;
+  }
+  .terms-wrap hr {
+    margin: 1rem 0;
+    border: none;
+    border-top: 1px solid #dee2e6;
+  }
+  .terms-wrap a {
+    color: #8a6d1b;
+    text-decoration: underline;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card-soft terms-card">
+  <div class="card-body">
+    <div class="terms-wrap">
+      {{ terms_html|safe }}
+    </div>
+  </div>
+</div>
+{% endblock %}

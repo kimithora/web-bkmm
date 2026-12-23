@@ -1,70 +1,154 @@
-# COPYRIGHT NOTICE
-## WEB-BKMM — LAREH PROJECT
+# LAREH PROPRIETARY SOFTWARE LICENSE
 
-**Copyright © 2026 WEB-BKMM Development Team and respective contributors.**
-
+**Software Name:** LAREH  
+**Full Name:** Sistem Informasi Layanan, Manajemen Kebudayaan, dan Kolaborasi Mitra Kampus BKMM Jawa Barat  
+**Software Organization:** Rantak Alam Wedding Organizer  
+**Affiliated Organization:** Badan Kesatuan Mahasiswa Minang (BKMM) Jawa Barat  
+**Copyright:** © 2026 LAREH Development Team  
+**License Type:** Proprietary Software License with Restricted Organizational Use  
 **All Rights Reserved.**
-
-### 1. Project Ownership and Purpose
-
-WEB-BKMM, also known as LAREH, is an academic and organizational information system developed by a team of student developers for the **Badan Kesatuan Mahasiswa Minang Jawa Barat (BKMM Jabar)**.
-
-The system is designed to support the organization's administrative, operational, cultural, and service management activities.
-
-This project includes original source code, software architecture, technical documentation, and other original materials created by the development team and its contributors.
-
-### 2. Copyright Ownership
-
-1. Copyright in original source code, documentation, designs, and other original contributions remains with their respective authors or lawful copyright holders, unless otherwise agreed in a separate written agreement.
-2. Each contributor retains the rights to their original work, subject to applicable agreements and applicable copyright laws.
-3. The use, transfer, assignment, or licensing of project-related intellectual property must be based on the consent of the relevant copyright holders and any applicable written agreements.
-4. Third-party libraries, frameworks, software components, fonts, images, icons, and other external materials remain the property of their respective owners and are governed by their own licenses and terms of use.
-
-### 3. Organizational Usage Rights
-
-BKMM Jabar may use the WEB-BKMM/LAREH system for its internal organizational, administrative, and operational purposes, subject to the terms of a separate agreement with the relevant copyright holders.
-
-Unless expressly authorized in writing, such usage permission does not automatically grant the right to:
-
-- Transfer or assign copyright ownership.
-- Redistribute or commercially license the source code.
-- Sublicense the software to third parties.
-- Claim authorship or ownership of contributions made by individual developers.
-- Grant further permissions to third parties beyond the agreed scope.
-
-Any additional rights, including modification, redistribution, maintenance, and transfer of ownership, must be explicitly established in a written agreement.
-
-### 4. Restrictions on Unauthorized Use
-
-Unless permitted by applicable law or expressly authorized in writing by the relevant copyright holders, no third party may:
-
-1. Copy or reproduce the original source code or protected project materials.
-2. Redistribute, publish, or sublicense the original project or its protected components.
-3. Modify, adapt, or create derivative works from protected project materials.
-4. Use the project or its original materials for commercial purposes.
-5. Remove or alter copyright notices and ownership attributions.
-
-These restrictions apply only to materials for which the relevant copyright holders have the legal authority to grant or restrict such permissions. Third-party components remain subject to their respective licenses.
-
-### 5. Future Development and Intellectual Property
-
-Any future development, modification, maintenance, commercial exploitation, licensing, or transfer of ownership involving the project must be conducted in accordance with applicable laws and a written agreement between the relevant copyright holders and BKMM Jabar.
-
-Contributions made by future developers must have clearly defined ownership and usage rights.
-
-### 6. Disclaimer and Legal Notice
-
-This project is developed as part of an academic and organizational initiative.
-
-This copyright notice serves as a declaration of the intended copyright and usage restrictions for the project materials. It does not independently establish ownership, transfer intellectual property rights, or replace a formal written agreement between the development team, individual contributors, and BKMM Jabar.
-
-Nothing in this notice overrides applicable copyright laws or the licensing terms of third-party materials.
-
-For questions regarding copyright, licensing, permissions, or authorized use, the relevant copyright holders should be contacted.
 
 ---
 
-**WEB-BKMM Development Team**  
-**LAREH — Sakali Aie Gadang, Sakali Tapian Baraliah.**
+## 1. COPYRIGHT AND OWNERSHIP
 
-Copyright © 2026. All Rights Reserved.
+LAREH is proprietary software developed by the LAREH Development Team as an information system to support the operational, administrative, and organizational activities of Rantak Alam Wedding Organizer under BKMM Jawa Barat.
+
+The copyright of the original software components, source code, documentation, and other original creative works remains with their respective authors or lawful copyright holders, as established by the applicable agreements among the contributors.
+
+Nothing in this license shall be interpreted as automatically transferring copyright ownership to BKMM Jawa Barat or any other organization.
+
+Third-party libraries, frameworks, packages, fonts, images, and other external materials remain subject to their respective copyright holders and license agreements.
+
+## 2. GRANT OF LICENSE
+
+Subject to the execution and continued validity of a separate written licensing and cooperation agreement, the LAREH Development Team grants BKMM Jawa Barat a limited, non-exclusive, non-transferable, and non-sublicensable license to use LAREH for its internal organizational and operational activities.
+
+The permitted use includes:
+
+1. Managing Rantak Alam Wedding Organizer's operational activities.
+2. Managing customer information and service bookings.
+3. Managing schedules, inventory, and equipment lending.
+4. Recording and monitoring payments and transactions.
+5. Generating administrative reports and operational analytics.
+6. Supporting other organizational activities explicitly agreed upon by the parties.
+
+This license does not grant BKMM ownership of the software or its underlying intellectual property rights.
+
+## 3. RESTRICTIONS ON USE
+
+Without prior written authorization from the LAREH Development Team, BKMM Jawa Barat and other authorized users shall not:
+
+1. Sell, rent, lease, sublicense, or commercially redistribute LAREH as a standalone software product.
+2. Distribute, publish, or provide the source code to unauthorized third parties.
+3. Transfer software ownership or licensing rights to another organization or individual.
+4. Remove or alter copyright notices, ownership statements, or proprietary identification.
+5. Copy, reproduce, or exploit substantial portions of the software outside the permitted organizational purpose.
+6. Reverse engineer, decompile, or disassemble the software, except where such activity is permitted by applicable law.
+7. Use the software to establish or distribute an unauthorized derivative commercial product.
+
+The restrictions above do not prohibit activities expressly authorized in a separate written agreement or permitted by applicable law.
+
+## 4. SOURCE CODE ACCESS AND MODIFICATION
+
+Access to the LAREH source code is restricted to individuals authorized under the applicable cooperation agreement and source code management policy.
+
+Modification, maintenance, and development of the software may be performed by:
+
+1. Authorized members of the LAREH Development Team.
+2. BKMM personnel specifically appointed and authorized by BKMM leadership, subject to the agreed technical and administrative procedures.
+
+Any substantial modification, derivative development, or redistribution must comply with the applicable written agreements.
+
+Access to the source code does not constitute a transfer of copyright ownership.
+
+## 5. DEVELOPER REUSE RIGHTS
+
+Members of the LAREH Development Team retain the right to reuse their independently created general-purpose knowledge, skills, techniques, programming patterns, and reusable components in other projects, provided that such reuse:
+
+1. Does not disclose BKMM's confidential information.
+2. Does not reproduce or disclose BKMM's private data, organizational identity assets, or protected materials without authorization.
+3. Does not violate the rights of other contributors.
+4. Does not infringe third-party intellectual property rights or license conditions.
+5. Complies with any applicable written agreements governing ownership and permitted reuse.
+
+This provision does not authorize the unrestricted copying or redistribution of the complete LAREH software.
+
+## 6. COMMERCIAL TERMS
+
+The commercial relationship between the LAREH Development Team and BKMM Jawa Barat, including the agreed compensation, revenue-based commission, payment schedule, revenue reporting, and distribution among developers, shall be governed by a separate written agreement.
+
+This license does not independently establish, replace, or modify those financial obligations.
+
+In the event of any inconsistency concerning commercial obligations, the applicable provisions of the signed licensing and cooperation agreement shall prevail.
+
+## 7. DATA AND CONFIDENTIALITY
+
+All personal data, customer records, transaction information, organizational documents, and other confidential information processed through LAREH must be handled in accordance with applicable Indonesian laws and the parties' separate data protection and confidentiality agreements.
+
+Software licensing does not grant the LAREH Development Team unrestricted ownership or use rights over BKMM's organizational data or customer information.
+
+Each party shall fulfill its respective obligations concerning data protection, information security, access control, and confidentiality.
+
+## 8. THIRD-PARTY COMPONENTS
+
+LAREH may incorporate third-party software, libraries, frameworks, and other external materials.
+
+Such components are not automatically covered by this proprietary license and remain subject to their respective licenses and terms of use.
+
+A list of applicable third-party components and their licenses should be maintained separately in `THIRD_PARTY_LICENSES.md`.
+
+## 9. LICENSE TERM AND TERMINATION
+
+The duration of this software license shall follow the term established in the separate signed licensing and cooperation agreement.
+
+Unless otherwise agreed in writing, the license shall have an initial term of one (1) year and may be automatically renewed for successive one-year periods.
+
+The license may be terminated in accordance with the termination provisions of the applicable agreement, including termination by mutual consent or due to a material breach after the required notice and opportunity to remedy.
+
+Upon termination, the parties shall comply with the applicable provisions concerning:
+
+1. Cessation or continuation of software access.
+2. Outstanding commercial obligations and unpaid compensation.
+3. Return, retention, or deletion of confidential information.
+4. Data export and organizational transition.
+5. Source code access and system maintenance.
+6. Other surviving obligations under the applicable agreements.
+
+Termination of the license does not automatically extinguish obligations that have accrued before the effective termination date.
+
+## 10. DISCLAIMER AND LIMITATION OF LIABILITY
+
+LAREH is provided subject to the conditions established in the applicable licensing and cooperation agreement.
+
+To the extent permitted by applicable law, the LAREH Development Team shall not be liable for indirect, incidental, or consequential losses arising from unauthorized use, modification, distribution, or operation of the software by parties outside the agreed responsibilities.
+
+Specific warranties, maintenance obligations, service availability commitments, and liability limitations shall be governed by the applicable written agreement.
+
+## 11. GOVERNING LAW
+
+This license and its interpretation shall be subject to the laws and regulations of the Republic of Indonesia.
+
+Any dispute arising from this license shall be resolved in accordance with the dispute resolution mechanism established in the separate licensing and cooperation agreement.
+
+## 12. FINAL PROVISIONS
+
+This document establishes the proprietary licensing conditions applicable to LAREH.
+
+It must be read together with the applicable written agreements, including:
+
+- LAREH Software Licensing and Commercial Cooperation Agreement.
+- Developer Contribution and Intellectual Property Agreement.
+- Source Code Access and Change Management Policy.
+- Data Protection and Confidentiality Agreement.
+- Third-Party License Register.
+
+If a provision in this document conflicts with a signed agreement, the parties shall interpret the documents together and apply the specific provisions of the signed agreement to the relevant matter.
+
+No provision of this license shall be interpreted as granting rights beyond those expressly stated herein.
+
+---
+
+**© 2026 LAREH Development Team. All Rights Reserved.**
+
+Unauthorized reproduction, distribution, commercial exploitation, or use outside the permitted licensing scope is prohibited, subject to applicable law and the terms of the relevant written agreements.

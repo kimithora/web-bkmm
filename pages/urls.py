@@ -13,6 +13,7 @@ urlpatterns = [
     path('logout/', views_auth.logout_page, name='logout'),
     path('register/', views_auth.register_page, name='register'),
     path('register/verify/', views_auth.verify_page, name='verify'),
+    path('terms/', views_auth.terms_page, name='terms'),
 
     # --- Pelanggan ---
     path('catalog/', views_customer.catalog, name='catalog'),

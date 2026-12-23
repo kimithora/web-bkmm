@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Daftar — BKMM{% endblock %}
+{% block title %}Daftar — Lareh{% endblock %}
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block page_subtitle %}{{ page_subtitle }}{% endblock %}
 
@@ -91,7 +91,9 @@
       <div class="form-check my-4">
         <input class="form-check-input" type="checkbox" id="id_agree" required>
         <label class="form-check-label small" for="id_agree">
-          Saya menyetujui syarat dan ketentuan layanan BKMM.
+          Saya menyetujui
+          <a href="{% url 'pages:terms' %}" target="_blank" rel="noopener noreferrer">syarat dan ketentuan</a>
+          layanan Lareh.
         </label>
       </div>
 
