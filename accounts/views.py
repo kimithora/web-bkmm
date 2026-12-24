@@ -142,6 +142,22 @@ class VerifyRegistrationView(APIView):
                 metadata={"purpose": OTPPurpose.REGISTRATION},
             )
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if user.role == Role.PIC_KAMPUS:
+            # PIC kampus belum bisa login: menunggu persetujuan admin/superadmin.
+            log_security_event(
+                SecurityEvent.OTP_VERIFIED,
+                request=request, user=user, email=user.email,
+                metadata={"purpose": OTPPurpose.REGISTRATION, "stage": "pending_approval"},
+            )
+            log_security_event(
+                SecurityEvent.REGISTRATION_VERIFIED, request=request, user=user, email=user.email
+            )
+            return Response({
+                "detail": "Email berhasil diverifikasi. Akun PIC kampus Anda masih menunggu "
+                          "persetujuan admin BKMM sebelum dapat login.",
+                "user": UserSerializer(user).data,
+                "pending_approval": True,
+            }, status=status.HTTP_200_OK)
         user.is_active = True
         user.save()
         log_security_event(

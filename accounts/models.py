@@ -98,6 +98,20 @@ class UserProfile(models.Model):
     birth_date = models.DateField("tanggal lahir", null=True, blank=True)
     # Nama kampus/organisasi — wajib diisi untuk role PIC kampus.
     campus_name = models.CharField("nama kampus", max_length=150, blank=True)
+    # Surat rekomendasi dari kampus asal — wajib untuk PIC kampus saat pendaftaran publik.
+    rekomendasi_pdf = models.FileField(
+        "surat rekomendasi kampus",
+        upload_to="rekomendasi/",
+        blank=True,
+        null=True,
+        help_text="Wajib diunggah oleh PIC kampus saat mendaftar; hanya dapat dilihat oleh admin/superadmin.",
+    )
+    # Akun PIC kampus hanya dapat login setelah disetujui admin atau superadmin.
+    is_approved = models.BooleanField(
+        "disetujui admin",
+        default=False,
+        help_text="Diatur True oleh admin/superadmin setelah meninjau surat rekomendasi kampus.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

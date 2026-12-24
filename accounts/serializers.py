@@ -17,7 +17,7 @@ PROFILE_FIELDS = ("phone", "address", "birth_date", "campus_name")
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
-        fields = ["phone", "address", "birth_date", "campus_name"]
+        fields = ["phone", "address", "birth_date", "campus_name", "rekomendasi_pdf", "is_approved"]
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -79,12 +79,13 @@ class RegisterSerializer(serializers.ModelSerializer):
     address = serializers.CharField(required=False, allow_blank=True, default="")
     birth_date = serializers.DateField(required=False, allow_null=True)
     campus_name = serializers.CharField(required=False, allow_blank=True, default="")
+    rekomendasi_pdf = serializers.FileField(required=False, allow_null=True)
 
     class Meta:
         model = User
         fields = [
             "username", "email", "first_name", "last_name", "password",
-            "role", "phone", "address", "birth_date", "campus_name",
+            "role", "phone", "address", "birth_date", "campus_name", "rekomendasi_pdf",
         ]
 
     def validate_email(self, value):
@@ -94,13 +95,30 @@ class RegisterSerializer(serializers.ModelSerializer):
         return _validate_password_strength(value)
 
     def validate(self, attrs):
-        return _validate_pic_campus(attrs.get("role", Role.CLIENT), attrs.get("campus_name"), attrs)
+        role = attrs.get("role", Role.CLIENT)
+        campus_name = attrs.get("campus_name", "")
+        if role == Role.PIC_KAMPUS:
+            if not (campus_name or "").strip():
+                raise serializers.ValidationError(
+                    {"campus_name": "PIC kampus wajib mengisi nama kampus."}
+                )
+            # Surat rekomendasi wajib untuk pendaftaran publik (bukan buatan admin).
+            if not self.activate_immediately and not attrs.get("rekomendasi_pdf"):
+                raise serializers.ValidationError(
+                    {"rekomendasi_pdf": "PIC kampus wajib mengunggah PDF rekomendasi dari kampus asal."}
+                )
+        return attrs
 
     def create(self, validated_data):
         profile_data = {f: validated_data.pop(f) for f in PROFILE_FIELDS if f in validated_data}
+        rekomendasi = validated_data.pop("rekomendasi_pdf", None)
         if not self.activate_immediately:
             validated_data["is_active"] = False
-        return create_user_account(profile_data=profile_data, **validated_data)
+        user = create_user_account(profile_data=profile_data, **validated_data)
+        if rekomendasi is not None:
+            user.profile.rekomendasi_pdf = rekomendasi
+            user.profile.save(update_fields=["rekomendasi_pdf"])
+        return user
 
 
 class AdminUserCreateSerializer(RegisterSerializer):

@@ -17,6 +17,8 @@ urlpatterns = [
 
     # --- Pelanggan ---
     path('catalog/', views_customer.catalog, name='catalog'),
+    path('galeri/', views_customer.galeri, name='galeri'),
+    path('galeri/<int:pk>/', views_customer.galeri_detail, name='galeri_detail'),
     path('booking/', views_customer.booking_create, name='booking_create'),
     path('orders/', views_customer.order_list, name='order_list'),
     path('orders/<int:pk>/', views_customer.order_detail, name='order_detail'),

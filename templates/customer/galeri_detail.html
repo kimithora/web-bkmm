@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ album.title }} — Galeri BKMM{% endblock %}
+{% block page_title %}{{ album.title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Informasi album -->
+  <div class="col-lg-4">
+    <div class="card-soft">
+      <div class="card-body">
+        {% if album.cover_image %}
+          <img src="{{ album.cover_image.url }}" alt="{{ album.title }}"
+               class="img-fluid rounded mb-3" style="object-fit: cover; width: 100%; height: 220px;">
+        {% else %}
+          <div class="bg-light rounded text-muted d-flex align-items-center justify-content-center"
+               style="width: 100%; height: 220px;">
+            <i class="bi bi-image fs-2"></i>
+          </div>
+        {% endif %}
+        <h2 class="h5 fw-bold mb-1">{{ album.title }}</h2>
+        <div class="small text-muted mb-3">
+          {{ album.activity_date|date:'d M Y'|default:'tanpa tanggal' }}
+          {% if album.location %} · <i class="bi bi-geo-alt"></i> {{ album.location }}{% endif %}
+        </div>
+        <p class="text-muted small mb-3">
+          {{ album.description|default:'Tidak ada deskripsi.' }}
+        </p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'pages:galeri' %}" class="btn btn-outline-secondary flex-grow-1">
+            <i class="bi bi-arrow-left me-1"></i> Kembali ke Galeri
+          </a>
+          {% if album.images.count %}
+          <span class="badge text-bg-primary">{{ album.images.count }} foto</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grid foto -->
+  <div class="col-lg-8">
+    {% if album.images.exists %}
+    <div class="card-soft">
+      <div class="card-header">
+        <i class="bi bi-collection me-2 text-warning"></i>Semua foto dalam album
+      </div>
+      <div class="card-body p-0">
+        <div class="row g-2" id="photoGrid">
+          {% for image in album.images.all %}
+          <div class="col-6 col-md-4 col-lg-3 photo-item" data-src="{{ image.image.url }}"
+               data-caption="{{ image.caption|default:'' }}">
+            <div class="ratio ratio-1x1 overflow-hidden bg-light">
+              <img src="{{ image.image.url }}" class="photo-thumb w-100 h-100"
+                   alt="{% if image.caption %}{{ image.caption }}{% else %}{{ album.title }}{% endif %}"
+                   loading="lazy" style="object-fit: cover; width: 100%; height: 100%; display: block;">
+            </div>
+            {% if image.caption %}
+            <div class="small text-muted text-center mt-1">{{ image.caption|truncatewords:6 }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card-soft">
+      <div class="card-body text-center py-4 text-muted">
+        <i class="bi bi-image fs-1 mb-3"></i>
+        <div>Belum ada foto yang diunggah dalam album ini.</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal lightbox untuk eksplorasi foto -->
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 bg-dark text-white">
+      <div class="modal-header border-0">
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body d-flex flex-column align-items-center justify-content-center p-0" style="height: 70vh;">
+        <div class="position-relative d-flex align-items-center justify-content-center w-100 h-100">
+          <button class="btn btn-light btn-sm rounded-circle position-absolute start-0 top-50 translate-middle-y"
+                  id="photoPrev" style="opacity: 0.6;">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <img id="photoModalImg" src="" class="img-fluid rounded shadow" style="max-height: 90vh; max-width: 90vw; object-fit: contain;"
+               alt="Foto">
+          <button class="btn btn-light btn-sm rounded-circle position-absolute end-0 top-50 translate-middle-y"
+                  id="photoNext" style="opacity: 0.6;">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+        <div id="photoCaption" class="mt-2 small text-muted"></div>
+      </div>
+      <div class="modal-footer border-0">
+        <span id="photoCounter" class="text-muted small me-3"></span>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var grid = document.getElementById('photoGrid');
+    if (!grid) return;
+    var items = Array.from(grid.querySelectorAll('.photo-item'));
+    var modal = new bootstrap.Modal(document.getElementById('photoModal'));
+    var modalImg = document.getElementById('photoModalImg');
+    var captionEl = document.getElementById('photoCaption');
+    var counterEl = document.getElementById('photoCounter');
+    var idx = 0;
+
+    function show(i) {
+      idx = (i + items.length) % items.length;
+      var item = items[idx];
+      modalImg.src = item.dataset.src;
+      captionEl.textContent = item.dataset.caption || '';
+      counterEl.textContent = (idx + 1) + ' / ' + items.length;
+    }
+
+    items.forEach(function (item, i) {
+      item.addEventListener('click', function () { show(i); modal.show(); });
+    });
+    document.getElementById('photoPrev').addEventListener('click', function (e) {
+      e.stopPropagation(); show(idx - 1);
+    });
+    document.getElementById('photoNext').addEventListener('click', function (e) {
+      e.stopPropagation(); show(idx + 1);
+    });
+  })();
+</script>
+{% endblock %}

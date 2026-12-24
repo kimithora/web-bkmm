@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 from accounts.serializers import ChangePasswordSerializer, UpdateMeSerializer
 from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory
 from bookings.services import change_booking_status
+from galleries.models import GalleryAlbum, GalleryImage
 from inventory.models import InventoryItem, InventoryReservation, ReservationStatus
 from inventory.services import available_stock, estimate_rental_total
 from packages.models import ServicePackage
@@ -369,4 +370,43 @@ def profile(request):
         'birth_date_value': (
             user.profile.birth_date.isoformat() if user.profile.birth_date else ''
         ),
+    })
+
+
+# --------------------------------------------------------------------- #
+# Galeri (eksplorasi foto kegiatan bagi semua pengguna terautentikasi)
+# --------------------------------------------------------------------- #
+
+@login_required_page
+@require_http_methods(['GET'])
+def galeri(request):
+    """Daftar album kegiatan yang telah dipublikasikan, dapat dieksplorasi semua role."""
+    query = request.GET.get('q', '').strip()
+    albums = (
+        GalleryAlbum.objects.filter(is_published=True)
+        .prefetch_related('images')
+        .order_by('-activity_date', '-created_at')
+    )
+    if query:
+        albums = albums.filter(Q(title__icontains=query) | Q(location__icontains=query))
+
+    return render(request, 'customer/galeri.html', {
+        'page_title': 'Galeri Kegiatan',
+        'page_subtitle': 'Telusuri foto-foto kegiatan BKMM yang telah dipublikasikan.',
+        'albums': albums[:60],
+        'query': query,
+    })
+
+
+@login_required_page
+@require_http_methods(['GET'])
+def galeri_detail(request, pk):
+    """Lihat seluruh foto yang diunggah dalam satu album tertentu."""
+    album = get_object_or_404(
+        GalleryAlbum.objects.prefetch_related('images'), pk=pk, is_published=True
+    )
+    return render(request, 'customer/galeri_detail.html', {
+        'page_title': album.title,
+        'page_subtitle': 'Koleksi foto dalam album ini.',
+        'album': album,
     })

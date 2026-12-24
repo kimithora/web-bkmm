@@ -140,15 +140,25 @@ def register_page(request):
     form_global = None
 
     if request.method == 'POST':
-        form_values = {key: request.POST.get(key, '').strip()
-                       for key in RegisterSerializer.Meta.fields}
+        # Nilai form untuk diisi ulang saat validasi gagal (kecuali berkas, yang
+        # tidak dapat diisi ulang browser setelah memuat ulang halaman).
+        form_values = {
+            key: request.POST.get(key, '').strip()
+            for key in RegisterSerializer.Meta.fields
+            if key != 'rekomendasi_pdf'
+        }
         form_values['role'] = request.POST.get('role', Role.CLIENT)
         # DateField DRF menolak string kosong ('') — kirim None (allow_null=True).
-        # Tanpa ini registrasi selalu gagal validasi tanpa pesan error apa pun
-        # karena field birth_date tidak ada di template.
         if not form_values.get('birth_date'):
             form_values['birth_date'] = None
-        serializer = RegisterSerializer(data=form_values)
+
+        # Gabungkan POST dan berkas berupa undangan (FILES) ke dalam satu data
+        # agar FileField (mis. rekomendasi_pdf) terbaca oleh serializer. Hanya
+        # sertakan rekomendasi_pdf bila benar-benar diunggah.
+        data = dict(form_values)
+        for key, uploaded in request.FILES.items():
+            data[key] = uploaded
+        serializer = RegisterSerializer(data=data)
 
         if serializer.is_valid():
             user = serializer.save()  # akun nonaktif sampai OTP diverifikasi
@@ -236,11 +246,31 @@ def verify_page(request):
             except OTPError:
                 messages.error(request, GENERIC_OTP_ERROR)
             else:
+                request.session.pop('pending_verify_user', None)
+                if user.role == Role.PIC_KAMPUS:
+                    # PIC kampus belum bisa login: menunggu persetujuan admin/superadmin.
+                    log_security_event(
+                        SecurityEvent.OTP_VERIFIED,
+                        request=request, user=user,
+                        metadata={"purpose": OTPPurpose.REGISTRATION, "stage": "pending_approval"},
+                    )
+                    messages.info(
+                        request,
+                        'Email berhasil diverifikasi. Akun PIC kampus Anda masih menunggu '
+                        'persetujuan admin BKMM sebelum dapat login. Berkas rekomendasi kampus '
+                        'telah diserahkan kepada admin untuk ditinjau.',
+                    )
+                    return redirect('pages:login')
                 user.is_active = True
                 user.save(update_fields=['is_active'])
-                log_security_event(SecurityEvent.REGISTRATION_VERIFIED,
-                                   request=request, user=user)
-                request.session.pop('pending_verify_user', None)
+                log_security_event(
+                    SecurityEvent.OTP_VERIFIED,
+                    request=request, user=user,
+                    metadata={"purpose": OTPPurpose.REGISTRATION},
+                )
+                log_security_event(
+                    SecurityEvent.REGISTRATION_VERIFIED, request=request, user=user, email=user.email
+                )
                 login(request, user)
                 messages.success(request, 'Email berhasil diverifikasi. Akun Anda sudah aktif.')
                 return redirect(home_for(user))

@@ -11,7 +11,7 @@
       <div class="alert alert-danger" role="alert">{{ form_global|first }}</div>
     {% endif %}
 
-    <form method="post" action="{% url 'pages:register' %}" novalidate>
+    <form method="post" action="{% url 'pages:register' %}" enctype="multipart/form-data" novalidate>
       {% csrf_token %}
 
       <div class="row g-3">
@@ -69,6 +69,15 @@
           {% if form_errors.campus_name %}<div class="invalid-feedback">{{ form_errors.campus_name|first }}</div>{% endif %}
         </div>
 
+        <div class="col-12" id="rekomendasiWrap" {% if form_values.role != 'pic_kampus' %}hidden{% endif %}>
+          <label for="id_rekomendasi_pdf" class="form-label">Surat Rekomendasi Kampus (PDF)</label>
+          <input type="file" class="form-control {% if form_errors.rekomendasi_pdf %}is-invalid{% endif %}"
+                 id="id_rekomendasi_pdf" name="rekomendasi_pdf" accept=".pdf"
+                 placeholder="Unggah PDF rekomendasi dari kampus asal">
+          {% if form_errors.rekomendasi_pdf %}<div class="invalid-feedback">{{ form_errors.rekomendasi_pdf|first }}</div>{% endif %}
+          <div class="form-text small">Wajib diunggah untuk PIC Kampus.</div>
+        </div>
+
         <div class="col-md-6">
           <label for="id_password" class="form-label">Password</label>
           <input type="password" class="form-control {% if form_errors.password %}is-invalid{% endif %}"
@@ -117,11 +126,14 @@
   (function () {
     var role = document.getElementById('id_role');
     var wrap = document.getElementById('campusWrap');
+    var rekomWrap = document.getElementById('rekomendasiWrap');
     var form = document.querySelector('form');
     var submitBtn = document.getElementById('submitBtn');
 
     function syncRole() {
-      wrap.hidden = role.value !== 'pic_kampus';
+      var pic = role.value === 'pic_kampus';
+      wrap.hidden = !pic;
+      rekomWrap.hidden = !pic;
     }
     role.addEventListener('change', syncRole);
     syncRole();
@@ -137,10 +149,17 @@
         alert('Konfirmasi password tidak sama.');
         return;
       }
-      if (role.value === 'pic_kampus' && !document.getElementById('id_campus_name').value.trim()) {
-        event.preventDefault();
-        alert('PIC kampus wajib mengisi nama kampus.');
-        return;
+      if (role.value === 'pic_kampus') {
+        if (!document.getElementById('id_campus_name').value.trim()) {
+          event.preventDefault();
+          alert('PIC kampus wajib mengisi nama kampus.');
+          return;
+        }
+        if (!document.getElementById('id_rekomendasi_pdf').value) {
+          event.preventDefault();
+          alert('PIC kampus wajib mengunggah PDF rekomendasi dari kampus asal.');
+          return;
+        }
       }
       if (!agree) {
         event.preventDefault();

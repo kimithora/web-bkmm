@@ -761,6 +761,24 @@ def users(request):
                 messages.success(request, f'Akun "{target.username}" {state}.')
             return redirect('pages:kelola_users')
 
+        if action == 'setujui':
+            target = get_object_or_404(User, pk=request.POST.get('pk'))
+            if target.role != Role.PIC_KAMPUS:
+                messages.error(request, 'Hanya akun PIC kampus yang dapat disetujui.')
+            elif target.is_active:
+                messages.error(request, 'Akun tersebut sudah aktif.')
+            else:
+                profile = target.profile
+                profile.is_approved = True
+                profile.save(update_fields=['is_approved'])
+                target.is_active = True
+                target.save(update_fields=['is_active'])
+                messages.success(
+                    request,
+                    f'Akun PIC kampus "{target.username}" disetujui dan sekarang aktif.',
+                )
+            return redirect('pages:kelola_users')
+
         if action == 'role':
             if request.user.role != Role.SUPERADMIN:
                 messages.error(request, 'Hanya superadmin yang boleh mengubah role.')
@@ -785,7 +803,12 @@ def users(request):
             messages.error(request, 'Hanya superadmin yang dapat membuat pengguna baru.')
             return redirect('pages:kelola_users')
 
-        serializer = AdminUserCreateSerializer(data=request.POST)
+        # Gabungkan POST dan berkas undangan (FILES) agar FileField
+        # (mis. rekomendasi_pdf) terbaca oleh serializer.
+        data = dict(request.POST)
+        for key, uploaded in request.FILES.items():
+            data[key] = uploaded
+        serializer = AdminUserCreateSerializer(data=data)
         if serializer.is_valid():
             user = serializer.save()
             messages.success(

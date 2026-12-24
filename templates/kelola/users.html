@@ -14,7 +14,7 @@
         <i class="bi bi-person-plus me-2 text-warning"></i>Buat Pengguna Baru
       </div>
       <div class="card-body">
-        <form method="post" action="{% url 'pages:kelola_users' %}">
+        <form method="post" action="{% url 'pages:kelola_users' %}" enctype="multipart/form-data">
           {% csrf_token %}
 
           <div class="row g-3">
@@ -50,6 +50,12 @@
               <label class="form-label" for="id_campus">Nama kampus</label>
               <input type="text" class="form-control" id="id_campus" name="campus_name"
                      placeholder="Wajib untuk PIC Kampus">
+            </div>
+            <div class="col-12" id="rekomendasiWrap" hidden>
+              <label class="form-label" for="id_rekomendasi_pdf">Surat Rekomendasi Kampus (PDF)</label>
+              <input type="file" class="form-control" id="id_rekomendasi_pdf" name="rekomendasi_pdf"
+                     accept=".pdf" placeholder="Unggah PDF rekomendasi dari kampus asal">
+              <div class="form-text small">Hanya diperlukan saat membuat akun PIC kampus.</div>
             </div>
             <div class="col-12">
               <label class="form-label" for="id_password">Password</label>
@@ -104,6 +110,9 @@
               <tr>
                 <th>Pengguna</th>
                 <th>Role</th>
+                <th>Kampus</th>
+                <th>Rekomendasi</th>
+                <th>Persetujuan</th>
                 <th>Bergabung</th>
                 <th>Status</th>
                 <th class="text-end">Aksi</th>
@@ -141,6 +150,26 @@
                     <span class="badge text-bg-light border">{{ member.get_role_display }}</span>
                   {% endif %}
                 </td>
+                <td class="small text-muted">{{ member.profile.campus_name|default:'—' }}</td>
+                <td>
+                  {% if member.profile.rekomendasi_pdf %}
+                  <a href="{{ member.profile.rekomendasi_pdf.url }}" class="btn btn-outline-primary btn-sm"
+                     title="Unduh surat rekomendasi kampus" target="_blank" rel="noopener">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+                  </a>
+                  {% else %}
+                  <span class="text-muted small">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if member.role == 'pic_kampus' %}
+                  <span class="badge {% if member.profile.is_approved %}text-bg-success{% else %}text-bg-warning{% endif %}">
+                    {% if member.profile.is_approved %}Disetujui{% else %}Belum Disetujui{% endif %}
+                  </span>
+                  {% else %}
+                  <span class="text-muted small">—</span>
+                  {% endif %}
+                </td>
                 <td class="small text-muted">{{ member.date_joined|date:'d M Y' }}</td>
                 <td>
                   <span class="badge {% if member.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">
@@ -158,6 +187,17 @@
                       <i class="bi bi-{% if member.is_active %}pause{% else %}play{% endif %}"></i>
                     </button>
                   </form>
+                  {% if member.role == 'pic_kampus' and not member.profile.is_approved and not member.is_active %}
+                  <form method="post" action="{% url 'pages:kelola_users' %}" class="d-inline"
+                        onsubmit="return confirm('Yakin ingin menyetujui dan mengaktifkan akun PIC kampus ini?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="setujui">
+                    <input type="hidden" name="pk" value="{{ member.pk }}">
+                    <button type="submit" class="btn btn-success btn-sm" title="Setujui & aktivasi akun">
+                      <i class="bi bi-check-circle me-1"></i>Setujui
+                    </button>
+                  </form>
+                  {% endif %}
                 </td>
               </tr>
               {% endfor %}
@@ -181,8 +221,13 @@
 <script>
   (function () {
     var role = document.getElementById('id_role');
-    var wrap = document.getElementById('campusWrap');
-    function sync() { wrap.hidden = role.value !== 'pic_kampus'; }
+    var campusWrap = document.getElementById('campusWrap');
+    var rekomendasiWrap = document.getElementById('rekomendasiWrap');
+    function sync() {
+      var pic = role.value === 'pic_kampus';
+      campusWrap.hidden = !pic;
+      rekomendasiWrap.hidden = !pic;
+    }
     role.addEventListener('change', sync);
     sync();
   })();
