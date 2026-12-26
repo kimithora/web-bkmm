@@ -31,13 +31,28 @@ def change_booking_status(booking, new_status, changed_by=None, note=""):
         )
     booking.status = new_status
     booking.save(update_fields=["status", "updated_at"])
-    if new_status == BookingStatus.CANCELLED:
+    if new_status in (BookingStatus.CANCELLED, BookingStatus.COMPLETED):
         from inventory.models import InventoryReservation, ReservationStatus
 
-        InventoryReservation.objects.filter(
-            booking=booking,
-            status__in=[ReservationStatus.RESERVED, ReservationStatus.IN_USE],
-        ).update(status=ReservationStatus.CANCELLED)
+        active_reservations = list(
+            InventoryReservation.objects.filter(
+                booking=booking,
+                status__in=[ReservationStatus.RESERVED, ReservationStatus.IN_USE],
+            ).select_related('item')
+        )
+        for reservation in active_reservations:
+            item = reservation.item
+            item.stock_total = item.stock_total + reservation.quantity
+            item.save(update_fields=['stock_total', 'updated_at'])
+            if new_status == BookingStatus.CANCELLED:
+                reservation.status = ReservationStatus.CANCELLED
+                reservation.save(update_fields=['status'])
+            else:
+                from django.utils import timezone
+
+                reservation.status = ReservationStatus.RETURNED
+                reservation.returned_at = reservation.returned_at or timezone.now()
+                reservation.save(update_fields=['status', 'returned_at'])
     return BookingStatusHistory.objects.create(
         booking=booking, changed_by=changed_by, status=new_status, note=note
     )

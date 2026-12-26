@@ -874,13 +874,23 @@ def campus_loans(request):
             messages.error(request, f'Status peminjaman tidak memungkinkan aksi ini.')
             return redirect('pages:kelola_campus_loans')
 
+        # Penyesuaian stok: berkurang saat disetujui, kembali saat dikembalikan.
+        if action == 'approve':
+            if loan.item.stock_total < loan.quantity:
+                messages.error(request, f'Stok {loan.item.name} tidak mencukupi (tersisa {loan.item.stock_total}).')
+                return redirect('pages:kelola_campus_loans')
+            loan.item.stock_total = loan.item.stock_total - loan.quantity
+            loan.item.save(update_fields=['stock_total', 'updated_at'])
+            loan.approved_by = request.user
+
         loan.status = new_status
         if note:
             loan.admin_note = note
-        if action == 'approve':
-            loan.approved_by = request.user
         if action == 'returned':
             loan.actual_returned_at = timezone.now()
+            loan.item.stock_total = loan.item.stock_total + loan.quantity
+            loan.item.save(update_fields=['stock_total', 'updated_at'])
+
         loan.save()
         messages.success(request, f'Peminjaman {loan.loan_code} {label}.')
         return redirect('pages:kelola_campus_loans')

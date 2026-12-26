@@ -13,7 +13,7 @@
         <i class="bi bi-arrow-left-right me-2 text-warning"></i>Ajukan Peminjaman
       </div>
       <div class="card-body">
-        <form method="post" action="{% url 'pages:campus_loans' %}">
+        <form method="post" action="{% url 'pages:campus_loans' %}" enctype="multipart/form-data">
           {% csrf_token %}
 
           <div class="mb-3">
@@ -59,6 +59,12 @@
             <label class="form-label" for="id_purpose">Keperluan</label>
             <textarea class="form-control" id="id_purpose" name="purpose" rows="3"
                       placeholder="Jelaskan keperluan peminjaman antar kampus" required>{{ form_values.purpose|default:'' }}</textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_request_letter">Surat peminjaman (opsional)</label>
+            <input type="file" class="form-control" id="id_request_letter" name="request_letter" accept=".pdf,image/*">
+            <div class="form-text">Boleh dikosongkan. Unggah PDF/gambar surat peminjaman jika ada.</div>
           </div>
 
           <button type="submit" class="btn btn-gold w-100">
@@ -149,6 +155,9 @@
               <tr>
                 <td colspan="5" class="small text-muted border-0 pt-0">
                   <strong>Keperluan:</strong> {{ loan.purpose }}
+                  {% if loan.request_letter %}
+                    <span class="ms-2">| <a href="{{ loan.request_letter.url }}" target="_blank" rel="noopener">Lihat surat peminjaman</a></span>
+                  {% endif %}
                   {% if loan.actual_returned_at %}
                     <span class="ms-2">| Dikembalikan: {{ loan.actual_returned_at|date:'d M Y H:i' }}</span>
                   {% endif %}
@@ -162,6 +171,65 @@
         <div class="empty-state">
           <i class="bi bi-arrow-left-right"></i>
           Belum ada pengajuan peminjaman antar kampus.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-soft mt-4">
+      <div class="card-header">
+        <i class="bi bi-inbox me-2 text-warning"></i>Riwayat Barang Kampus Saya Dipinjam
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">Daftar pengajuan dari kampus lain yang meminjam barang milik kampus Anda.</p>
+        {% if incoming_loans %}
+        <div class="table-responsive">
+          <table class="table table-soft align-middle">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Peminjam</th>
+                <th>Barang</th>
+                <th>Periode</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for loan in incoming_loans %}
+              <tr>
+                <td class="fw-semibold">{{ loan.loan_code }}</td>
+                <td>
+                  <div>{{ loan.borrower_campus }}</div>
+                  <div class="small text-muted">{{ loan.borrower.get_full_name|default:loan.borrower.username }}</div>
+                </td>
+                <td>
+                  <div>{{ loan.item.name }}</div>
+                  <div class="small text-muted">Jumlah: {{ loan.quantity }}</div>
+                </td>
+                <td class="small">{{ loan.requested_from|date:'d M Y' }} s/d {{ loan.requested_to|date:'d M Y' }}</td>
+                <td>
+                  <span class="badge
+                    {% if loan.status == 'pending' %}text-bg-warning
+                    {% elif loan.status == 'approved' %}text-bg-primary
+                    {% elif loan.status == 'borrowed' %}text-bg-info
+                    {% elif loan.status == 'returned' %}text-bg-success
+                    {% elif loan.status == 'rejected' %}text-bg-danger
+                    {% else %}text-bg-secondary{% endif %}">
+                    {{ loan.get_status_display }}
+                  </span>
+                  {% if loan.request_letter %}
+                    <div class="small mt-1"><a href="{{ loan.request_letter.url }}" target="_blank" rel="noopener">Surat peminjaman</a></div>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          Belum ada kampus lain yang meminjam barang kampus Anda.
         </div>
         {% endif %}
       </div>

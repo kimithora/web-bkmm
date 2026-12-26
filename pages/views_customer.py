@@ -175,6 +175,9 @@ def booking_create(request):
                         status=ReservationStatus.RESERVED,
                         notes=notes,
                     )
+                    # Kurangi stok saat sewa/reservasi dibuat.
+                    source.stock_total = max(source.stock_total - quantity, 0)
+                    source.save(update_fields=['stock_total', 'updated_at'])
                     booking.total_price = total
                     booking.save(update_fields=['total_price', 'updated_at'])
                 else:
@@ -478,20 +481,29 @@ def campus_loans(request):
                 requested_from=requested_from,
                 requested_to=requested_to,
                 purpose=purpose,
+                request_letter=request.FILES.get('request_letter'),
                 status=CampusLoanStatus.PENDING,
             )
             messages.success(request, 'Pengajuan peminjaman antar kampus berhasil dikirim. Menunggu persetujuan staf BKMM.')
             return redirect('pages:campus_loans')
 
-    loans = CampusLoan.objects.filter(borrower=request.user).select_related('item', 'approved_by')
+    loans = CampusLoan.objects.filter(borrower=request.user).select_related('item', 'approved_by', 'item__owner')
     status_filter = request.GET.get('status', '')
     if status_filter:
         loans = loans.filter(status=status_filter)
+
+    # Riwayat barang milik kampus ini yang dipinjam kampus lain
+    incoming_loans = (
+        CampusLoan.objects.filter(item__owner=request.user)
+        .select_related('item', 'borrower', 'borrower__profile', 'approved_by')
+        .order_by('-created_at')
+    )
 
     return render(request, 'customer/campus_loans.html', {
         'page_title': 'Peminjaman Antar Kampus',
         'page_subtitle': 'Ajukan dan pantau peminjaman perlengkapan untuk kebutuhan kampus Anda.',
         'loans': loans,
+        'incoming_loans': incoming_loans,
         'items': items,
         'status_filter': status_filter,
         'status_choices': CampusLoanStatus.choices,

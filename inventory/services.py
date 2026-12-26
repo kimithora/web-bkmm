@@ -32,9 +32,11 @@ def reserved_quantity(item, start_date, end_date, exclude_booking_id=None):
 
 
 def available_stock(item, start_date, end_date, exclude_booking_id=None):
-    """Sisa stok item yang dapat disewa pada rentang tanggal tertentu."""
-    reserved = reserved_quantity(item, start_date, end_date, exclude_booking_id)
-    return max(item.stock_total - reserved, 0)
+    """Sisa stok item yang dapat disewa.
+    stock_total sudah dikurangi saat reservasi/peminjaman aktif dibuat/disetujui,
+    sehingga nilai ini mencerminkan stok tersedia saat ini.
+    """
+    return max(item.stock_total, 0)
 
 
 def estimate_rental_total(item, quantity, start_date, end_date):
@@ -64,7 +66,7 @@ def campus_loan_reserved_quantity(item, start_date, end_date, exclude_loan_id=No
 
 
 def available_stock_for_loan(item, start_date, end_date, exclude_loan_id=None):
-    """Sisa stok item untuk peminjaman antar kampus (memperhitungkan reservasi & pinjaman aktif)."""
-    reserved = reserved_quantity(item, start_date, end_date)
-    loaned = campus_loan_reserved_quantity(item, start_date, end_date, exclude_loan_id)
-    return max(item.stock_total - reserved - loaned, 0)
+    """Sisa stok item untuk peminjaman antar kampus.
+    stock_total sudah dikurangi saat reservasi/peminjaman aktif dibuat/disetujui.
+    """
+    return max(item.stock_total, 0)

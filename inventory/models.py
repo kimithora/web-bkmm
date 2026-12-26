@@ -166,6 +166,13 @@ class CampusLoan(models.Model):
     requested_from = models.DateField("tanggal pinjam")
     requested_to = models.DateField("tanggal kembali")
     purpose = models.TextField("keperluan")
+    request_letter = models.FileField(
+        "surat peminjaman",
+        upload_to="loan_letters/",
+        null=True,
+        blank=True,
+        help_text="Opsional. Unggah surat peminjaman (PDF/gambar).",
+    )
     status = models.CharField(
         "status",
         max_length=20,
