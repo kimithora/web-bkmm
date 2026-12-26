@@ -14,7 +14,7 @@ from accounts.serializers import AdminUserCreateSerializer
 from bookings.models import Booking, BookingStatus, STATUS_TRANSITIONS
 from bookings.services import change_booking_status
 from galleries.models import GalleryAlbum, GalleryImage
-from inventory.models import InventoryCategory, InventoryItem, ItemCondition
+from inventory.models import CampusLoan, CampusLoanStatus, InventoryCategory, InventoryItem, ItemCondition
 from packages.models import ServicePackage
 from payments.models import Payment, PaymentStatus
 from reports.models import Report, ReportType
@@ -843,4 +843,66 @@ def users(request):
         'role_choices': Role.choices,
         'is_superadmin': request.user.role == Role.SUPERADMIN,
         'form_errors': {},
+    })
+
+# --------------------------------------------------------------------- #
+# Peminjaman antar kampus
+# --------------------------------------------------------------------- #
+
+@staff_required_page
+@require_http_methods(['GET', 'POST'])
+def campus_loans(request):
+    if request.method == 'POST':
+        loan = get_object_or_404(CampusLoan.objects.select_related('item', 'borrower'), pk=request.POST.get('pk'))
+        action = request.POST.get('action', '')
+        note = request.POST.get('admin_note', '').strip()
+
+        allowed = {
+            'approve': (CampusLoanStatus.PENDING, CampusLoanStatus.APPROVED, 'disetujui'),
+            'reject': (CampusLoanStatus.PENDING, CampusLoanStatus.REJECTED, 'ditolak'),
+            'borrowed': (CampusLoanStatus.APPROVED, CampusLoanStatus.BORROWED, 'ditandai sedang dipinjam'),
+            'returned': (CampusLoanStatus.BORROWED, CampusLoanStatus.RETURNED, 'ditandai dikembalikan'),
+            'cancel': (CampusLoanStatus.PENDING, CampusLoanStatus.CANCELLED, 'dibatalkan'),
+        }
+
+        if action not in allowed:
+            messages.error(request, 'Aksi peminjaman tidak valid.')
+            return redirect('pages:kelola_campus_loans')
+
+        required_status, new_status, label = allowed[action]
+        if loan.status != required_status:
+            messages.error(request, f'Status peminjaman tidak memungkinkan aksi ini.')
+            return redirect('pages:kelola_campus_loans')
+
+        loan.status = new_status
+        if note:
+            loan.admin_note = note
+        if action == 'approve':
+            loan.approved_by = request.user
+        if action == 'returned':
+            loan.actual_returned_at = timezone.now()
+        loan.save()
+        messages.success(request, f'Peminjaman {loan.loan_code} {label}.')
+        return redirect('pages:kelola_campus_loans')
+
+    status_filter = request.GET.get('status', '')
+    query = request.GET.get('q', '').strip()
+    loans = CampusLoan.objects.select_related('item', 'borrower', 'approved_by')
+    if status_filter:
+        loans = loans.filter(status=status_filter)
+    if query:
+        loans = loans.filter(
+            Q(loan_code__icontains=query)
+            | Q(borrower_campus__icontains=query)
+            | Q(borrower__username__icontains=query)
+            | Q(item__name__icontains=query)
+        )
+
+    return render(request, 'kelola/campus_loans.html', {
+        'page_title': 'Peminjaman Antar Kampus',
+        'page_subtitle': 'Kelola pengajuan peminjaman perlengkapan oleh PIC kampus.',
+        'loans': loans[:100],
+        'status_filter': status_filter,
+        'status_choices': CampusLoanStatus.choices,
+        'query': query,
     })

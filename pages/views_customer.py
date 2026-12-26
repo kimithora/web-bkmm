@@ -14,8 +14,8 @@ from accounts.serializers import ChangePasswordSerializer, UpdateMeSerializer
 from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory
 from bookings.services import change_booking_status
 from galleries.models import GalleryAlbum, GalleryImage
-from inventory.models import InventoryItem, InventoryReservation, ReservationStatus
-from inventory.services import available_stock, estimate_rental_total
+from inventory.models import CampusLoan, CampusLoanStatus, InventoryItem, InventoryReservation, ReservationStatus
+from inventory.services import available_stock, available_stock_for_loan, estimate_rental_total
 from packages.models import ServicePackage
 from payments.models import Payment, PaymentMethod, PaymentType
 from services.models import Service, ServiceCategory
@@ -410,3 +410,98 @@ def galeri_detail(request, pk):
         'page_subtitle': 'Koleksi foto dalam album ini.',
         'album': album,
     })
+
+# --------------------------------------------------------------------- #
+# Peminjaman antar kampus
+# --------------------------------------------------------------------- #
+
+@customer_page
+@require_http_methods(['GET', 'POST'])
+def campus_loans(request):
+    items = InventoryItem.objects.filter(is_active=True).select_related('category')
+    profile = getattr(request.user, 'profile', None)
+    default_campus = (profile.campus_name if profile and profile.campus_name else '')
+
+    if request.method == 'POST':
+        item_id = request.POST.get('item')
+        quantity_raw = request.POST.get('quantity', '1')
+        start_raw = request.POST.get('requested_from', '')
+        end_raw = request.POST.get('requested_to', '')
+        purpose = request.POST.get('purpose', '').strip()
+        borrower_campus = request.POST.get('borrower_campus', '').strip() or default_campus
+
+        errors = []
+        item = items.filter(pk=item_id).first() if item_id else None
+        if item is None:
+            errors.append('Pilih barang yang ingin dipinjam.')
+        try:
+            quantity = max(1, int(quantity_raw or 1))
+        except ValueError:
+            quantity = 1
+            errors.append('Jumlah harus berupa angka.')
+        requested_from = parse_date(start_raw) if start_raw else None
+        requested_to = parse_date(end_raw) if end_raw else None
+        if requested_from is None:
+            errors.append('Tanggal pinjam wajib diisi.')
+        if requested_to is None:
+            errors.append('Tanggal kembali wajib diisi.')
+        if requested_from and requested_to and requested_to < requested_from:
+            errors.append('Tanggal kembali tidak boleh sebelum tanggal pinjam.')
+        if not borrower_campus:
+            errors.append('Nama kampus peminjam wajib diisi.')
+        if not purpose:
+            errors.append('Keperluan peminjaman wajib diisi.')
+
+        if item and requested_from and requested_to and requested_to >= requested_from:
+            if quantity > item.stock_total:
+                errors.append(f'Stok {item.name} hanya {item.stock_total}.')
+            else:
+                sisa = available_stock_for_loan(item, requested_from, requested_to)
+                if quantity > sisa:
+                    errors.append(f'Stok {item.name} pada rentang tanggal tersebut hanya tersedia {sisa}.')
+
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            CampusLoan.objects.create(
+                borrower=request.user,
+                borrower_campus=borrower_campus,
+                item=item,
+                quantity=quantity,
+                requested_from=requested_from,
+                requested_to=requested_to,
+                purpose=purpose,
+                status=CampusLoanStatus.PENDING,
+            )
+            messages.success(request, 'Pengajuan peminjaman antar kampus berhasil dikirim. Menunggu persetujuan staf BKMM.')
+            return redirect('pages:campus_loans')
+
+    loans = CampusLoan.objects.filter(borrower=request.user).select_related('item', 'approved_by')
+    status_filter = request.GET.get('status', '')
+    if status_filter:
+        loans = loans.filter(status=status_filter)
+
+    return render(request, 'customer/campus_loans.html', {
+        'page_title': 'Peminjaman Antar Kampus',
+        'page_subtitle': 'Ajukan dan pantau peminjaman perlengkapan untuk kebutuhan kampus Anda.',
+        'loans': loans,
+        'items': items,
+        'status_filter': status_filter,
+        'status_choices': CampusLoanStatus.choices,
+        'default_campus': default_campus,
+        'form_values': request.POST,
+    })
+
+
+@customer_page
+@require_http_methods(['POST'])
+def campus_loan_cancel(request, pk):
+    loan = get_object_or_404(CampusLoan, pk=pk, borrower=request.user)
+    if loan.status != CampusLoanStatus.PENDING:
+        messages.error(request, 'Hanya pengajuan berstatus menunggu yang dapat dibatalkan.')
+    else:
+        loan.status = CampusLoanStatus.CANCELLED
+        loan.save(update_fields=['status', 'updated_at'])
+        messages.success(request, f'Pengajuan {loan.loan_code} dibatalkan.')
+    return redirect('pages:campus_loans')

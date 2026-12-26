@@ -117,3 +117,97 @@ class InventoryReservation(models.Model):
 
     def __str__(self):
         return f"{self.item.name} x{self.quantity} ({self.reserved_from} s/d {self.reserved_to})"
+
+
+class CampusLoanStatus(models.TextChoices):
+    PENDING = "pending", "Menunggu persetujuan"
+    APPROVED = "approved", "Disetujui"
+    REJECTED = "rejected", "Ditolak"
+    BORROWED = "borrowed", "Sedang dipinjam"
+    RETURNED = "returned", "Dikembalikan"
+    CANCELLED = "cancelled", "Dibatalkan"
+
+
+def generate_loan_code():
+    import uuid
+
+    return f"LN-{uuid.uuid4().hex[:8].upper()}"
+
+
+class CampusLoan(models.Model):
+    """Peminjaman perlengkapan antar kampus (diajukan oleh PIC kampus)."""
+
+    loan_code = models.CharField("kode peminjaman", max_length=20, unique=True, blank=True)
+    borrower = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.PROTECT,
+        related_name="campus_loans",
+        verbose_name="pemohon",
+    )
+    borrower_campus = models.CharField("kampus peminjam", max_length=150)
+    item = models.ForeignKey(
+        InventoryItem,
+        on_delete=models.PROTECT,
+        related_name="campus_loans",
+        verbose_name="barang",
+    )
+    quantity = models.PositiveIntegerField("jumlah", default=1)
+    requested_from = models.DateField("tanggal pinjam")
+    requested_to = models.DateField("tanggal kembali")
+    purpose = models.TextField("keperluan")
+    status = models.CharField(
+        "status",
+        max_length=20,
+        choices=CampusLoanStatus.choices,
+        default=CampusLoanStatus.PENDING,
+    )
+    admin_note = models.TextField("catatan admin", blank=True)
+    approved_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        related_name="approved_campus_loans",
+        null=True,
+        blank=True,
+        verbose_name="disetujui oleh",
+    )
+    actual_returned_at = models.DateTimeField("dikembalikan pada", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "peminjaman antar kampus"
+        verbose_name_plural = "peminjaman antar kampus"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gte=1), name="campus_loan_qty_gte_1"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.requested_from and self.requested_to and self.requested_to < self.requested_from:
+            raise ValidationError({"requested_to": "Tanggal kembali tidak boleh sebelum tanggal pinjam."})
+
+    def save(self, *args, **kwargs):
+        if not self.loan_code:
+            code = generate_loan_code()
+            while CampusLoan.objects.filter(loan_code=code).exists():
+                code = generate_loan_code()
+            self.loan_code = code
+        super().save(*args, **kwargs)
+
+    @property
+    def duration_days(self):
+        if self.requested_from and self.requested_to:
+            return (self.requested_to - self.requested_from).days + 1
+        return 1
+
+    @property
+    def is_active_loan(self):
+        return self.status in {
+            CampusLoanStatus.PENDING,
+            CampusLoanStatus.APPROVED,
+            CampusLoanStatus.BORROWED,
+        }
+
+    def __str__(self):
+        return f"{self.loan_code} - {self.borrower_campus} ({self.item.name})"

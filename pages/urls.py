@@ -22,6 +22,8 @@ urlpatterns = [
     path('booking/', views_customer.booking_create, name='booking_create'),
     path('orders/', views_customer.order_list, name='order_list'),
     path('orders/<int:pk>/', views_customer.order_detail, name='order_detail'),
+    path('peminjaman-kampus/', views_customer.campus_loans, name='campus_loans'),
+    path('peminjaman-kampus/<int:pk>/batal/', views_customer.campus_loan_cancel, name='campus_loan_cancel'),
     path('profile/', views_customer.profile, name='profile'),
 
     # --- Panel kelola (staf) ---
@@ -31,6 +33,7 @@ urlpatterns = [
     path('kelola/pesanan/', views_kelola.bookings, name='kelola_bookings'),
     path('kelola/jadwal/', views_kelola.schedules, name='kelola_schedules'),
     path('kelola/inventaris/', views_kelola.inventory, name='kelola_inventory'),
+    path('kelola/peminjaman-kampus/', views_kelola.campus_loans, name='kelola_campus_loans'),
     path('kelola/pembayaran/', views_kelola.payments, name='kelola_payments'),
     path('kelola/galeri/', views_kelola.galleries, name='kelola_galleries'),
     path('kelola/laporan/', views_kelola.reports, name='kelola_reports'),

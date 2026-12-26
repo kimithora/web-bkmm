@@ -83,6 +83,9 @@
         <a href="{% url 'pages:kelola_inventory' %}" class="nav-link{% if request.resolver_match.url_name == 'kelola_inventory' %} active{% endif %}">
           <i class="bi bi-archive"></i><span>Inventaris</span>
         </a>
+        <a href="{% url 'pages:kelola_campus_loans' %}" class="nav-link{% if request.resolver_match.url_name == 'kelola_campus_loans' %} active{% endif %}">
+          <i class="bi bi-arrow-left-right"></i><span>Peminjaman Kampus</span>
+        </a>
         <a href="{% url 'pages:kelola_payments' %}" class="nav-link{% if request.resolver_match.url_name == 'kelola_payments' %} active{% endif %}">
           <i class="bi bi-credit-card"></i><span>Pembayaran</span>
         </a>
@@ -99,6 +102,9 @@
         <div class="nav-section mt-3">Akun</div>
         <a href="{% url 'pages:order_list' %}" class="nav-link{% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'order_detail' %} active{% endif %}">
           <i class="bi bi-receipt"></i><span>Pesanan Saya</span>
+        </a>
+        <a href="{% url 'pages:campus_loans' %}" class="nav-link{% if request.resolver_match.url_name == 'campus_loans' %} active{% endif %}">
+          <i class="bi bi-arrow-left-right"></i><span>Peminjaman Kampus</span>
         </a>
         <a href="{% url 'pages:profile' %}" class="nav-link{% if request.resolver_match.url_name == 'profile' %} active{% endif %}">
           <i class="bi bi-person"></i><span>Profil</span>

@@ -1,6 +1,6 @@
-from django.contrib import admin
+﻿from django.contrib import admin
 
-from .models import InventoryCategory, InventoryItem, InventoryReservation
+from .models import CampusLoan, InventoryCategory, InventoryItem, InventoryReservation
 
 
 @admin.register(InventoryCategory)
@@ -21,3 +21,10 @@ class InventoryReservationAdmin(admin.ModelAdmin):
     list_display = ("item", "booking", "quantity", "reserved_from", "reserved_to", "status")
     list_filter = ("status",)
     search_fields = ("item__name", "booking__booking_code")
+
+
+@admin.register(CampusLoan)
+class CampusLoanAdmin(admin.ModelAdmin):
+    list_display = ("loan_code", "borrower_campus", "item", "quantity", "requested_from", "requested_to", "status")
+    list_filter = ("status",)
+    search_fields = ("loan_code", "borrower_campus", "borrower__username", "item__name")

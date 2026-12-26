@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Kelola Peminjaman Antar Kampus — BKMM{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_subtitle %}{{ page_subtitle }}{% endblock %}
+
+{% block content %}
+<div class="card-soft mb-4">
+  <div class="card-body">
+    <form class="filter-bar" method="get" action="{% url 'pages:kelola_campus_loans' %}">
+      <div class="flex-grow-1" style="min-width: 220px;">
+        <label class="form-label" for="id_q">Pencarian</label>
+        <input type="search" class="form-control" id="id_q" name="q"
+               placeholder="Kode, kampus, pemohon, barang..." value="{{ query }}">
+      </div>
+      <div style="min-width: 200px;">
+        <label class="form-label" for="id_status">Status</label>
+        <select class="form-select" id="id_status" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-gold" type="submit"><i class="bi bi-funnel me-1"></i> Terapkan</button>
+      <a href="{% url 'pages:kelola_campus_loans' %}" class="btn btn-outline-secondary">Reset</a>
+    </form>
+  </div>
+</div>
+
+<div class="card-soft">
+  <div class="card-header">
+    <i class="bi bi-arrow-left-right me-2 text-warning"></i>Daftar Peminjaman Antar Kampus
+  </div>
+  <div class="card-body">
+    {% if loans %}
+    <div class="table-responsive">
+      <table class="table table-soft align-middle">
+        <thead>
+          <tr>
+            <th>Kode / Pemohon</th>
+            <th>Kampus</th>
+            <th>Barang</th>
+            <th>Periode</th>
+            <th>Status</th>
+            <th style="min-width: 260px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in loans %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ loan.loan_code }}</div>
+              <div class="small text-muted">{{ loan.borrower.get_full_name|default:loan.borrower.username }}</div>
+              <div class="small text-muted">@{{ loan.borrower.username }}</div>
+            </td>
+            <td>{{ loan.borrower_campus }}</td>
+            <td>
+              <div class="fw-semibold">{{ loan.item.name }}</div>
+              <div class="small text-muted">Jumlah: {{ loan.quantity }}</div>
+            </td>
+            <td class="small">
+              {{ loan.requested_from|date:'d M Y' }}<br>
+              s/d {{ loan.requested_to|date:'d M Y' }}
+              <div class="text-muted">({{ loan.duration_days }} hari)</div>
+            </td>
+            <td>
+              <span class="badge
+                {% if loan.status == 'pending' %}text-bg-warning
+                {% elif loan.status == 'approved' %}text-bg-primary
+                {% elif loan.status == 'borrowed' %}text-bg-info
+                {% elif loan.status == 'returned' %}text-bg-success
+                {% elif loan.status == 'rejected' %}text-bg-danger
+                {% else %}text-bg-secondary{% endif %}">
+                {{ loan.get_status_display }}
+              </span>
+              {% if loan.approved_by %}
+                <div class="small text-muted mt-1">oleh {{ loan.approved_by.username }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div class="small mb-2"><strong>Keperluan:</strong> {{ loan.purpose|truncatechars:120 }}</div>
+              {% if loan.admin_note %}
+                <div class="small text-muted mb-2"><strong>Catatan admin:</strong> {{ loan.admin_note }}</div>
+              {% endif %}
+
+              <form method="post" action="{% url 'pages:kelola_campus_loans' %}" class="d-flex flex-column gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="pk" value="{{ loan.pk }}">
+                <input type="text" class="form-control form-control-sm" name="admin_note"
+                       placeholder="Catatan admin (opsional)" value="{{ loan.admin_note }}">
+                <div class="d-flex flex-wrap gap-1">
+                  {% if loan.status == 'pending' %}
+                    <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">
+                      <i class="bi bi-check-lg me-1"></i>Setujui
+                    </button>
+                    <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm">
+                      <i class="bi bi-x-lg me-1"></i>Tolak
+                    </button>
+                  {% elif loan.status == 'approved' %}
+                    <button type="submit" name="action" value="borrowed" class="btn btn-primary btn-sm">
+                      <i class="bi bi-box-arrow-up-right me-1"></i>Tandai Dipinjam
+                    </button>
+                  {% elif loan.status == 'borrowed' %}
+                    <button type="submit" name="action" value="returned" class="btn btn-success btn-sm">
+                      <i class="bi bi-box-arrow-in-left me-1"></i>Tandai Kembali
+                    </button>
+                  {% else %}
+                    <span class="text-muted small align-self-center">Tidak ada aksi.</span>
+                  {% endif %}
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="bi bi-arrow-left-right"></i>
+      Belum ada pengajuan peminjaman antar kampus{% if query or status_filter %} yang cocok dengan filter{% endif %}.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
