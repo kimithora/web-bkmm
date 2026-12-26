@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Daftar — Lareh{% endblock %}
+{% block title %}Daftar â€” Lareh{% endblock %}
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block page_subtitle %}{{ page_subtitle }}{% endblock %}
 
@@ -122,53 +122,4 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-  (function () {
-    var role = document.getElementById('id_role');
-    var wrap = document.getElementById('campusWrap');
-    var rekomWrap = document.getElementById('rekomendasiWrap');
-    var form = document.querySelector('form');
-    var submitBtn = document.getElementById('submitBtn');
-
-    function syncRole() {
-      var pic = role.value === 'pic_kampus';
-      wrap.hidden = !pic;
-      rekomWrap.hidden = !pic;
-    }
-    role.addEventListener('change', syncRole);
-    syncRole();
-
-    // Validasi ringan di sisi klien sebelum kirim ke server.
-    form.addEventListener('submit', function (event) {
-      var p1 = document.getElementById('id_password').value;
-      var p2 = document.getElementById('id_password2').value;
-      var agree = document.getElementById('id_agree').checked;
-
-      if (p1 !== p2) {
-        event.preventDefault();
-        alert('Konfirmasi password tidak sama.');
-        return;
-      }
-      if (role.value === 'pic_kampus') {
-        if (!document.getElementById('id_campus_name').value.trim()) {
-          event.preventDefault();
-          alert('PIC kampus wajib mengisi nama kampus.');
-          return;
-        }
-        if (!document.getElementById('id_rekomendasi_pdf').value) {
-          event.preventDefault();
-          alert('PIC kampus wajib mengunggah PDF rekomendasi dari kampus asal.');
-          return;
-        }
-      }
-      if (!agree) {
-        event.preventDefault();
-        alert('Anda harus menyetujui syarat dan ketentuan.');
-        return;
-      }
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memproses...';
-    });
-  })();
-</script>
 {% endblock %}

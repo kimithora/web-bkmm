@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load humanize %}
 
-{% block title %}{{ album.title }} — Galeri BKMM{% endblock %}
+{% block title %}{{ album.title }} â€” Galeri BKMM{% endblock %}
 {% block page_title %}{{ album.title }}{% endblock %}
 {% block page_subtitle %}{{ page_subtitle }}{% endblock %}
 
@@ -23,7 +23,7 @@
         <h2 class="h5 fw-bold mb-1">{{ album.title }}</h2>
         <div class="small text-muted mb-3">
           {{ album.activity_date|date:'d M Y'|default:'tanpa tanggal' }}
-          {% if album.location %} · <i class="bi bi-geo-alt"></i> {{ album.location }}{% endif %}
+          {% if album.location %} Â· <i class="bi bi-geo-alt"></i> {{ album.location }}{% endif %}
         </div>
         <p class="text-muted small mb-3">
           {{ album.description|default:'Tidak ada deskripsi.' }}
@@ -108,34 +108,4 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-  (function () {
-    var grid = document.getElementById('photoGrid');
-    if (!grid) return;
-    var items = Array.from(grid.querySelectorAll('.photo-item'));
-    var modal = new bootstrap.Modal(document.getElementById('photoModal'));
-    var modalImg = document.getElementById('photoModalImg');
-    var captionEl = document.getElementById('photoCaption');
-    var counterEl = document.getElementById('photoCounter');
-    var idx = 0;
-
-    function show(i) {
-      idx = (i + items.length) % items.length;
-      var item = items[idx];
-      modalImg.src = item.dataset.src;
-      captionEl.textContent = item.dataset.caption || '';
-      counterEl.textContent = (idx + 1) + ' / ' + items.length;
-    }
-
-    items.forEach(function (item, i) {
-      item.addEventListener('click', function () { show(i); modal.show(); });
-    });
-    document.getElementById('photoPrev').addEventListener('click', function (e) {
-      e.stopPropagation(); show(idx - 1);
-    });
-    document.getElementById('photoNext').addEventListener('click', function (e) {
-      e.stopPropagation(); show(idx + 1);
-    });
-  })();
-</script>
 {% endblock %}
