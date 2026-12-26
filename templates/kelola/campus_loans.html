@@ -59,6 +59,9 @@
             <td>
               <div class="fw-semibold">{{ loan.item.name }}</div>
               <div class="small text-muted">Jumlah: {{ loan.quantity }}</div>
+              {% if loan.item.owner_campus %}
+                <div class="small text-muted">Milik: {{ loan.item.owner_campus }}</div>
+              {% endif %}
             </td>
             <td class="small">
               {{ loan.requested_from|date:'d M Y' }}<br>

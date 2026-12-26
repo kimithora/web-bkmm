@@ -24,15 +24,16 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label" for="id_item">Barang yang dipinjam</label>
+            <label class="form-label" for="id_item">Barang yang dipinjam (dari kampus lain)</label>
             <select class="form-select" id="id_item" name="item" required>
               <option value="">— pilih barang —</option>
               {% for item in items %}
                 <option value="{{ item.pk }}" {% if form_values.item == item.pk|stringformat:'s' %}selected{% endif %}>
-                  {{ item.name }} (stok {{ item.stock_total }}) — {{ item.category.name }}
+                  {{ item.name }} (stok {{ item.stock_total }}) — {{ item.owner_campus|default:'Kampus' }}
                 </option>
               {% endfor %}
             </select>
+            <div class="form-text">Hanya menampilkan inventaris kampus lain yang tersedia untuk dipinjam.</div>
           </div>
 
           <div class="mb-3">

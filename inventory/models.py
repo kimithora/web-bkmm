@@ -41,6 +41,16 @@ class InventoryItem(models.Model):
         related_name="items",
         verbose_name="kategori",
     )
+    owner = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        related_name="inventory_items",
+        null=True,
+        blank=True,
+        verbose_name="pemilik (PIC kampus)",
+        help_text="Kosongkan untuk inventaris milik BKMM. Isi jika barang milik kampus.",
+    )
+    owner_campus = models.CharField("kampus pemilik", max_length=150, blank=True)
     sku = models.CharField("SKU", max_length=50, unique=True)
     name = models.CharField("nama barang", max_length=150)
     description = models.TextField("deskripsi", blank=True)
@@ -60,7 +70,8 @@ class InventoryItem(models.Model):
         ordering = ["category__name", "name"]
 
     def __str__(self):
-        return f"{self.sku} — {self.name}"
+        owner = f" [{self.owner_campus}]" if self.owner_campus else ""
+        return f"{self.sku} - {self.name}{owner}"
 
 
 class InventoryReservation(models.Model):

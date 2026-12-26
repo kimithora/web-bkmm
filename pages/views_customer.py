@@ -14,7 +14,7 @@ from accounts.serializers import ChangePasswordSerializer, UpdateMeSerializer
 from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory
 from bookings.services import change_booking_status
 from galleries.models import GalleryAlbum, GalleryImage
-from inventory.models import CampusLoan, CampusLoanStatus, InventoryItem, InventoryReservation, ReservationStatus
+from inventory.models import CampusLoan, CampusLoanStatus, InventoryCategory, InventoryItem, InventoryReservation, ReservationStatus
 from inventory.services import available_stock, available_stock_for_loan, estimate_rental_total
 from packages.models import ServicePackage
 from payments.models import Payment, PaymentMethod, PaymentType
@@ -418,7 +418,13 @@ def galeri_detail(request, pk):
 @customer_page
 @require_http_methods(['GET', 'POST'])
 def campus_loans(request):
-    items = InventoryItem.objects.filter(is_active=True).select_related('category')
+    # Tampilkan barang milik kampus lain (antar kampus). Barang BKMM (tanpa owner) tidak masuk sini.
+    items = (
+        InventoryItem.objects.filter(is_active=True, owner__isnull=False)
+        .exclude(owner=request.user)
+        .select_related('category', 'owner__profile')
+        .order_by('owner_campus', 'name')
+    )
     profile = getattr(request.user, 'profile', None)
     default_campus = (profile.campus_name if profile and profile.campus_name else '')
 
@@ -505,3 +511,122 @@ def campus_loan_cancel(request, pk):
         loan.save(update_fields=['status', 'updated_at'])
         messages.success(request, f'Pengajuan {loan.loan_code} dibatalkan.')
     return redirect('pages:campus_loans')
+
+# --------------------------------------------------------------------- #
+# Inventaris kampus (milik PIC kampus)
+# --------------------------------------------------------------------- #
+
+@customer_page
+@require_http_methods(['GET', 'POST'])
+def campus_inventory(request):
+    if not request.user.is_pic_kampus:
+        messages.error(request, 'Halaman inventaris kampus hanya untuk akun PIC Kampus.')
+        return redirect('pages:profile')
+
+    profile = getattr(request.user, 'profile', None)
+    campus_name = (profile.campus_name if profile and profile.campus_name else '').strip()
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'create')
+
+        if action == 'delete':
+            item = get_object_or_404(InventoryItem, pk=request.POST.get('pk'), owner=request.user)
+            name = item.name
+            try:
+                item.delete()
+                messages.success(request, f'Barang "{name}" dihapus.')
+            except Exception:
+                messages.error(request, f'Barang "{name}" tidak dapat dihapus karena sudah dipakai data lain.')
+            return redirect('pages:campus_inventory')
+
+        if action == 'toggle':
+            item = get_object_or_404(InventoryItem, pk=request.POST.get('pk'), owner=request.user)
+            item.is_active = not item.is_active
+            item.save(update_fields=['is_active', 'updated_at'])
+            messages.success(request, f'Barang "{item.name}" {"diaktifkan" if item.is_active else "dinonaktifkan"}.')
+            return redirect('pages:campus_inventory')
+
+        name = request.POST.get('name', '').strip()
+        sku = request.POST.get('sku', '').strip()
+        category_id = request.POST.get('category')
+        description = request.POST.get('description', '').strip()
+        stock_raw = request.POST.get('stock_total', '0')
+        condition = request.POST.get('condition_status', 'baik')
+        image = request.FILES.get('image')
+        category = InventoryCategory.objects.filter(pk=category_id).first() if category_id else None
+
+        errors = []
+        if not name:
+            errors.append('Nama barang wajib diisi.')
+        if not sku:
+            errors.append('SKU/kode barang wajib diisi.')
+        if category is None:
+            errors.append('Kategori wajib dipilih.')
+        try:
+            stock_total = max(0, int(stock_raw or 0))
+        except ValueError:
+            stock_total = 0
+            errors.append('Stok harus berupa angka.')
+        if condition not in ('baik', 'rusak', 'maintenance'):
+            condition = 'baik'
+
+        pk = request.POST.get('pk')
+        if pk:
+            item = InventoryItem.objects.filter(pk=pk, owner=request.user).first()
+            if item is None:
+                errors.append('Barang tidak ditemukan.')
+        else:
+            item = None
+            if sku and InventoryItem.objects.filter(sku__iexact=sku).exists():
+                errors.append(f'SKU "{sku}" sudah dipakai.')
+
+        if errors:
+            for e in errors:
+                messages.error(request, e)
+        else:
+            if item:
+                item.category = category
+                item.name = name
+                item.sku = sku
+                item.description = description
+                item.stock_total = stock_total
+                item.condition_status = condition
+                item.owner_campus = campus_name
+                if image:
+                    item.image = image
+                item.save()
+                messages.success(request, f'Barang "{item.name}" diperbarui.')
+            else:
+                InventoryItem.objects.create(
+                    owner=request.user,
+                    owner_campus=campus_name,
+                    category=category,
+                    name=name,
+                    sku=sku,
+                    description=description,
+                    stock_total=stock_total,
+                    rental_price_per_day=0,
+                    condition_status=condition,
+                    image=image,
+                    is_active=True,
+                )
+                messages.success(request, f'Barang "{name}" ditambahkan ke inventaris kampus.')
+            return redirect('pages:campus_inventory')
+
+    query = request.GET.get('q', '').strip()
+    items = InventoryItem.objects.filter(owner=request.user).select_related('category')
+    if query:
+        items = items.filter(Q(name__icontains=query) | Q(sku__icontains=query))
+    edit_id = request.GET.get('edit')
+    editing = items.filter(pk=edit_id).first() if edit_id else None
+
+    return render(request, 'customer/campus_inventory.html', {
+        'page_title': 'Inventaris Kampus Saya',
+        'page_subtitle': 'Kelola daftar perlengkapan milik kampus Anda agar bisa dipinjam kampus lain.',
+        'items': items,
+        'categories': InventoryCategory.objects.all(),
+        'conditions': [('baik', 'Baik'), ('rusak', 'Rusak'), ('maintenance', 'Maintenance')],
+        'editing': editing,
+        'query': query,
+        'campus_name': campus_name,
+    })

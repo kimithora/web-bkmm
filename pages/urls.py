@@ -24,6 +24,7 @@ urlpatterns = [
     path('orders/<int:pk>/', views_customer.order_detail, name='order_detail'),
     path('peminjaman-kampus/', views_customer.campus_loans, name='campus_loans'),
     path('peminjaman-kampus/<int:pk>/batal/', views_customer.campus_loan_cancel, name='campus_loan_cancel'),
+    path('inventaris-kampus/', views_customer.campus_inventory, name='campus_inventory'),
     path('profile/', views_customer.profile, name='profile'),
 
     # --- Panel kelola (staf) ---

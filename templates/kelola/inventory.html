@@ -167,6 +167,9 @@
                     <div>
                       <div class="fw-semibold">{{ item.name }}</div>
                       <div class="small text-muted">{{ item.sku }}</div>
+                      {% if item.owner_campus %}
+                        <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ item.owner_campus }}</div>
+                      {% endif %}
                     </div>
                   </div>
                 </td>

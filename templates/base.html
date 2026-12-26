@@ -103,6 +103,9 @@
         <a href="{% url 'pages:order_list' %}" class="nav-link{% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'order_detail' %} active{% endif %}">
           <i class="bi bi-receipt"></i><span>Pesanan Saya</span>
         </a>
+        <a href="{% url 'pages:campus_inventory' %}" class="nav-link{% if request.resolver_match.url_name == 'campus_inventory' %} active{% endif %}">
+          <i class="bi bi-box-seam"></i><span>Inventaris Kampus</span>
+        </a>
         <a href="{% url 'pages:campus_loans' %}" class="nav-link{% if request.resolver_match.url_name == 'campus_loans' %} active{% endif %}">
           <i class="bi bi-arrow-left-right"></i><span>Peminjaman Kampus</span>
         </a>
