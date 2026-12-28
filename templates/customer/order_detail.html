@@ -116,7 +116,7 @@
                 <div class="small text-muted">
                   {{ payment.get_payment_type_display }} · {{ payment.get_method_display }}
                 </div>
-                <div class="time">{{ payment.paid_at|date:'d M Y H:i'|default:payment.created_at|date:'d M Y H:i' }}</div>
+                <div class="time">{{ payment.paid_at|default:payment.created_at|date:'d M Y H:i' }}</div>
               </div>
               <div class="text-end">
                 <div class="fw-bold">Rp{{ payment.amount|floatformat:0|intcomma }}</div>

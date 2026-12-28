@@ -279,7 +279,7 @@
       <td>{{ payment.payment_code }}</td>
       <td>{{ payment.get_payment_type_display }}</td>
       <td>{{ payment.get_method_display }}</td>
-      <td>{{ payment.paid_at|date:'d M Y H:i'|default:payment.created_at|date:'d M Y H:i' }}</td>
+      <td>{{ payment.paid_at|default:payment.created_at|date:'d M Y H:i' }}</td>
       <td class="num">Rp{{ payment.amount|floatformat:0|intcomma }}</td>
       <td class="center">
         <span class="pill
