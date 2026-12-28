@@ -32,7 +32,7 @@ berhasil berjalan selamat
 loyal disiplin jujur transparan antusias
 memuaskan mengesankan membanggakan memuaskan menyenangkan
 ajib ajaib istimewa bangga terharu syukur barokah alhamdulillah
-komunikatif responsif solutif memahami cocok pantas layak
+komunikatif responsif solutif memahami cocok pantas layak sesuai
 gratis rinci jelas terbuka setia andalan favorit primadona
 puji sreg meyakinkan menawan memikat menyejukkan menenangkan
 oke okey sip mantab pujaan sempurna
@@ -91,6 +91,9 @@ BIGRAM_NEGATIVE = {
     "kurang memuaskan": -1,
     "tidak ramah": -1,
     "tidak sesuai": -1,
+    "gak sesuai": -1,
+    "gak jelas": -1,
+    "gak bagus": -1,
     "sangat mengecewakan": -1,
     "banyak masalah": -1,
     "tidak profesional": -1,
@@ -115,6 +118,23 @@ _VOKAL = "aiueo"
 
 _TOKEN_RE = re.compile(r"[a-z]+")
 
+# Singkatan/bahasa gaul -> bentuk baku supaya kamus & negasi tetap cocok.
+SINGKATAN = {
+    "gk": "gak", "gg": "gak", "kagak": "gak", "kaga": "gak",
+    "tdk": "tidak", "blm": "belum", "blom": "belum",
+    "jlk": "jelek", "jlek": "jelek", "jls": "jelas",
+    "bgs": "bagus", "byk": "banyak", "bnyk": "banyak",
+    "sngt": "sangat", "bgt": "banget", "bgt2": "banget",
+    "smua": "semua", "smw": "semua",
+    "dgn": "dengan", "yg": "yang", "utk": "untuk",
+    "tp": "tapi", "tpi": "tapi",
+    "udh": "sudah", "uda": "sudah", "sdh": "sudah",
+    "gpp": "baik", "gapapa": "baik", "gapapapa": "baik",
+    "ok": "oke", "mantep": "mantap", "sip": "sip",
+    "rempong": "ribet", "bete": "kesel", "nyebelin": "nyebelin",
+    "lmot": "lemot", "ngaret": "ngaret", "wor": "parah",
+}
+
 LABEL_POSITIVE = "positive"
 LABEL_NEGATIVE = "negative"
 LABEL_NEUTRAL = "neutral"
@@ -123,8 +143,11 @@ _kandidat_cache = {}
 
 
 def tokenize(text):
-    """Ambil daftar kata huruf-kecil dari teks bebas."""
-    return _TOKEN_RE.findall((text or "").lower())
+    """Ambil daftar kata huruf-kecil, sudah dinormalisasi singkatan gaul."""
+    return [
+        SINGKATAN.get(tok, tok)
+        for tok in _TOKEN_RE.findall((text or "").lower())
+    ]
 
 
 def candidates(word):
@@ -176,6 +199,25 @@ def _makna(word):
     return 0.0
 
 
+def _konteks(tokens, i):
+    """Cari negasi/penguat di dekat kata ke-``i`` (maks 2 kata ke belakang).
+
+    Pencarian berhenti bila ketemu kata bermakna lain, supaya negasi
+    tidak salah menimpa kata setelahnya (mis. "gak jelas jelek" --
+    "jelek" tidak ikut ke-flip karena "jelas" bermakna di antaranya).
+    """
+    negasi = penguat = False
+    for j in range(i - 1, max(-1, i - 3), -1):
+        w = tokens[j]
+        if _makna(w) != 0.0:
+            break
+        if w in NEGATION:
+            negasi = True
+        elif w in INTENSIFIER:
+            penguat = True
+    return negasi, penguat
+
+
 def analyze(text):
     """Kembalikan ``(label, score)`` untuk satu ulasan.
 
@@ -202,10 +244,10 @@ def analyze(text):
 
         value = _makna(tokens[i])
         if value != 0.0:
-            window = tokens[max(0, i - 2):i]
-            if any(w in NEGATION for w in window):
+            negasi, penguat = _konteks(tokens, i)
+            if negasi:
                 value = -value
-            if any(w in INTENSIFIER for w in window):
+            if penguat:
                 value *= 1.5
             total += value
 

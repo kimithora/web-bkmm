@@ -66,6 +66,22 @@ class SentimentEngineTests(TestCase):
         self.assertEqual(analyze("Petugasnya menyebalkan sekali")[0], "negative")
         self.assertEqual(analyze("Mengganggu dan membingungkan")[0], "negative")
 
+    def test_singkatan_dan_bahasa_gaul(self):
+        # singkatan chat: gk/jls/jlk harus dinormalisasi dulu
+        self.assertEqual(analyze("gk jls, jlk gk bagus")[0], "negative")
+        self.assertEqual(analyze("gk bagus")[0], "negative")
+        self.assertEqual(analyze("jlek parah")[0], "negative")
+        self.assertEqual(analyze("acaranya gk sesuai, jelek")[0], "negative")
+        self.assertEqual(analyze("tp lambat bgt, jls jelek")[0], "negative")
+        # gaul positif juga tetap terbaca
+        self.assertEqual(analyze("yang penting gpp, udh oke")[0], "positive")
+
+    def test_negasi_tidak_menjangkau_kata_bermakna_lain(self):
+        # "gak jelas jelek" -> "jelek" tidak ikut ke-flip oleh "gak"
+        label, score = analyze("gak jelas jelek")
+        self.assertEqual(label, "negative")
+        self.assertLess(score, 0)
+
     def test_kasus_umum_lengkap(self):
         kasus = [
             ("Pelayanannya sangat bagus dan ramah", "positive"),
