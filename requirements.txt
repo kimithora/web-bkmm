@@ -5,3 +5,5 @@ markdown==3.11.4
 django-cors-headers==4.9.0
 Pillow==13.0.0
 whitenoise==6.11.0
+# Cetak invoice PDF (HTML -> PDF)
+weasyprint==70.0

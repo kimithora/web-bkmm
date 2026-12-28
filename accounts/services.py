@@ -18,7 +18,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives, send_mail
 from django.db import transaction
 from django.utils import timezone
 
@@ -183,7 +183,7 @@ def send_otp_email(user, purpose, code):
     body = (
         "Yth. Pengguna LAREH,\n\n"
         "Terima kasih telah menggunakan layanan "
-        "LAREH – Rantak Alam Wedding Organizer.\n\n"
+        "LAREH - Rantak Alam Wedding Organizer.\n\n"
         f"{intro}\n\n"
         f"    {code}\n\n"
         f"Kode OTP ini berlaku selama {OTP_TTL_MINUTES} menit sejak email diterima.\n"
@@ -201,13 +201,74 @@ def send_otp_email(user, purpose, code):
         "Rantak Alam\n"
         "BKMM\n"
     )
-    send_mail(
+
+    html_body = f"""<!DOCTYPE html>
+<html lang="id">
+  <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+            <tr>
+              <td style="background:#151b26;padding:20px 28px;">
+                <div style="font-size:22px;font-weight:700;letter-spacing:2px;color:#ffffff;">LAREH</div>
+                <div style="font-size:12px;color:#d9a441;margin-top:4px;">Rantak Alam Wedding Organizer</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <p style="margin:0 0 14px 0;font-size:15px;line-height:1.7;">Yth. Pengguna <strong>LAREH</strong>,</p>
+                <p style="margin:0 0 14px 0;font-size:15px;line-height:1.7;">Terima kasih telah menggunakan layanan <strong>LAREH - Rantak Alam Wedding Organizer</strong>.</p>
+                <p style="margin:0 0 18px 0;font-size:15px;line-height:1.7;">{intro}</p>
+
+                <div style="margin:22px 0;text-align:center;">
+                  <div style="display:inline-block;background:#fff8e7;border:2px solid #d9a441;border-radius:12px;padding:18px 28px;">
+                    <div style="font-size:12px;letter-spacing:1px;color:#6b7280;margin-bottom:8px;text-transform:uppercase;">Kode OTP Anda</div>
+                    <div style="font-size:36px;font-weight:800;letter-spacing:10px;color:#1f2937;line-height:1.2;">{code}</div>
+                  </div>
+                </div>
+
+                <p style="margin:0 0 16px 0;font-size:14px;line-height:1.7;color:#4b5563;text-align:center;">
+                  Kode OTP ini berlaku selama <strong>{OTP_TTL_MINUTES} menit</strong> sejak email diterima.
+                </p>
+
+                <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin:18px 0;">
+                  <p style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#1f2937;">Penting untuk diperhatikan:</p>
+                  <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:#4b5563;">
+                    <li>Jangan membagikan kode OTP kepada siapa pun.</li>
+                    <li>Tim LAREH tidak pernah meminta kode OTP melalui telepon maupun pesan pribadi.</li>
+                    <li>Apabila Anda tidak merasa melakukan permintaan verifikasi, abaikan email ini.</li>
+                  </ul>
+                </div>
+
+                <p style="margin:18px 0 0 0;font-size:14px;line-height:1.7;color:#4b5563;">Terima kasih telah mempercayakan kebutuhan layanan Anda kepada LAREH.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 28px;background:#f9fafb;border-top:1px solid #e5e7eb;">
+                <p style="margin:0;font-size:13px;line-height:1.7;color:#6b7280;">
+                  Hormat kami,<br>
+                  <strong style="color:#1f2937;">Tim LAREH</strong><br>
+                  Rantak Alam<br>
+                  BKMM
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"""
+
+    message = EmailMultiAlternatives(
         subject,
         body,
         settings.DEFAULT_FROM_EMAIL,
         [user.email],
-        fail_silently=False,
     )
+    message.attach_alternative(html_body, "text/html")
+    message.send(fail_silently=False)
 
 
 def verify_otp(user, purpose, code):

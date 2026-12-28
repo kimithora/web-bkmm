@@ -37,7 +37,14 @@
 <div class="card-soft mb-4">
   <div class="card-header d-flex justify-content-between align-items-center">
     <span><i class="bi bi-receipt me-2 text-warning"></i>Detail {{ detail.booking_code }}</span>
-    <a href="{% url 'pages:kelola_bookings' %}" class="btn btn-outline-secondary btn-sm">Tutup</a>
+    <span>
+      {% if detail_has_verified_payment %}
+      <a href="{% url 'pages:order_invoice' pk=detail.pk %}" class="btn btn-gold btn-sm" target="_blank">
+        <i class="bi bi-file-earmark-arrow-down me-1"></i> Unduh Invoice
+      </a>
+      {% endif %}
+      <a href="{% url 'pages:kelola_bookings' %}" class="btn btn-outline-secondary btn-sm">Tutup</a>
+    </span>
   </div>
   <div class="card-body">
     <div class="row g-4">

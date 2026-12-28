@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views_auth, views_customer, views_kelola
+from . import views_auth, views_customer, views_invoice, views_kelola
 
 app_name = 'pages'
 
@@ -13,6 +13,9 @@ urlpatterns = [
     path('logout/', views_auth.logout_page, name='logout'),
     path('register/', views_auth.register_page, name='register'),
     path('register/verify/', views_auth.verify_page, name='verify'),
+    path('forgot-password/', views_auth.forgot_password_page, name='forgot_password'),
+    path('forgot-password/verify/', views_auth.forgot_password_verify_page, name='forgot_password_verify'),
+    path('forgot-password/reset/', views_auth.forgot_password_reset_page, name='forgot_password_reset'),
     path('terms/', views_auth.terms_page, name='terms'),
 
     # --- Pelanggan ---
@@ -22,6 +25,7 @@ urlpatterns = [
     path('booking/', views_customer.booking_create, name='booking_create'),
     path('orders/', views_customer.order_list, name='order_list'),
     path('orders/<int:pk>/', views_customer.order_detail, name='order_detail'),
+    path('orders/<int:pk>/invoice/', views_invoice.invoice_download, name='order_invoice'),
     path('peminjaman-kampus/', views_customer.campus_loans, name='campus_loans'),
     path('peminjaman-kampus/<int:pk>/batal/', views_customer.campus_loan_cancel, name='campus_loan_cancel'),
     path('inventaris-kampus/', views_customer.campus_inventory, name='campus_inventory'),

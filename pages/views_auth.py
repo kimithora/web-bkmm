@@ -10,18 +10,22 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from accounts.models import OTPPurpose, Role, SecurityEvent
+from accounts.models import OTPPurpose, Role, SecurityEvent, User
 from accounts.serializers import RegisterSerializer
 from accounts.services import (
     GENERIC_OTP_ERROR,
     OTPCooldownError,
     OTPError,
+    confirm_password_reset,
+    find_user_by_email,
     find_user_by_identifier,
     issue_otp_challenge,
+    issue_password_reset_token,
     log_security_event,
     send_otp_email,
     verify_otp,
 )
+from django.core.exceptions import ValidationError as DjangoValidationError
 from galleries.models import GalleryAlbum
 from packages.models import ServicePackage
 from services.models import Service, ServiceCategory
@@ -305,4 +309,163 @@ def terms_page(request):
         'page_title': 'Syarat dan Ketentuan — Lareh',
         'page_subtitle': 'Ketentuan penggunaan layanan Lareh yang wajib disetujui saat mendaftar.',
         'terms_html': terms_html,
+    })
+
+# --------------------------------------------------------------------- #
+# Lupa kata sandi (OTP email + reset password)
+# --------------------------------------------------------------------- #
+
+@require_http_methods(['GET', 'POST'])
+def forgot_password_page(request):
+    if request.user.is_authenticated:
+        return redirect(home_for(request.user))
+
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+        if not email:
+            messages.error(request, 'Email wajib diisi.')
+            return redirect('pages:forgot_password')
+
+        user = find_user_by_email(email)
+        if user is not None and user.is_active:
+            code = None
+            try:
+                _challenge, code = issue_otp_challenge(user, OTPPurpose.PASSWORD_RESET)
+                send_otp_email(user, OTPPurpose.PASSWORD_RESET, code)
+                log_security_event(
+                    SecurityEvent.OTP_REQUESTED,
+                    request=request, user=user, email=email,
+                    metadata={'purpose': OTPPurpose.PASSWORD_RESET},
+                )
+            except OTPCooldownError as exc:
+                messages.warning(request, str(exc))
+                request.session['pending_password_reset_user'] = user.pk
+                return redirect('pages:forgot_password_verify')
+            except Exception:
+                messages.error(request, 'Gagal mengirim email OTP. Coba lagi beberapa saat lagi.')
+                return redirect('pages:forgot_password')
+
+            request.session['pending_password_reset_user'] = user.pk
+            request.session.pop('password_reset_token', None)
+            if code and _email_unconfigured():
+                messages.warning(request, f'[DEV] Kode OTP reset password untuk {user.email}: {code}')
+            else:
+                messages.info(request, 'Jika email terdaftar, kode OTP reset password telah dikirim.')
+            return redirect('pages:forgot_password_verify')
+
+        # Respons generik agar tidak membocorkan apakah email terdaftar.
+        messages.info(request, 'Jika email terdaftar, kode OTP reset password telah dikirim.')
+        return redirect('pages:forgot_password')
+
+    return render(request, 'auth/forgot_password.html', {
+        'page_title': 'Lupa Kata Sandi',
+        'page_subtitle': 'Masukkan email akun Anda untuk menerima kode OTP reset password.',
+    })
+
+
+@require_http_methods(['GET', 'POST'])
+def forgot_password_verify_page(request):
+    if request.user.is_authenticated:
+        return redirect(home_for(request.user))
+
+    user_pk = request.session.get('pending_password_reset_user')
+    user = User.objects.filter(pk=user_pk).first() if user_pk else None
+    if user is None:
+        messages.info(request, 'Mulai dari permintaan lupa kata sandi terlebih dahulu.')
+        return redirect('pages:forgot_password')
+
+    if request.method == 'POST':
+        if request.POST.get('action') == 'resend':
+            code = None
+            try:
+                _challenge, code = issue_otp_challenge(user, OTPPurpose.PASSWORD_RESET)
+                send_otp_email(user, OTPPurpose.PASSWORD_RESET, code)
+            except OTPCooldownError as exc:
+                messages.warning(request, str(exc))
+                return redirect('pages:forgot_password_verify')
+            except Exception:
+                messages.error(request, 'Gagal mengirim email OTP. Coba lagi nanti.')
+                return redirect('pages:forgot_password_verify')
+
+            if code and _email_unconfigured():
+                messages.warning(request, f'[DEV] Kode OTP reset password baru untuk {user.email}: {code}')
+            else:
+                messages.info(request, 'Kode OTP baru telah dikirim ke email Anda.')
+            return redirect('pages:forgot_password_verify')
+
+        otp = request.POST.get('otp', '').strip()
+        if not otp:
+            messages.error(request, 'Masukkan kode OTP yang diterima lewat email.')
+        else:
+            try:
+                challenge = verify_otp(user, OTPPurpose.PASSWORD_RESET, otp)
+            except OTPError:
+                log_security_event(
+                    SecurityEvent.OTP_VERIFICATION_FAILED,
+                    request=request, user=user, email=user.email,
+                    metadata={'purpose': OTPPurpose.PASSWORD_RESET},
+                )
+                messages.error(request, GENERIC_OTP_ERROR)
+            else:
+                reset_token = issue_password_reset_token(challenge)
+                request.session['password_reset_token'] = reset_token
+                request.session['password_reset_user'] = user.pk
+                log_security_event(
+                    SecurityEvent.PASSWORD_RESET_OTP_VERIFIED,
+                    request=request, user=user, email=user.email,
+                )
+                messages.success(request, 'Kode OTP benar. Silakan buat kata sandi baru.')
+                return redirect('pages:forgot_password_reset')
+
+    return render(request, 'auth/forgot_password_verify.html', {
+        'page_title': 'Verifikasi OTP Reset Password',
+        'page_subtitle': f'Masukkan kode OTP 6 digit yang dikirim ke {user.email}.',
+        'email': user.email,
+    })
+
+
+@require_http_methods(['GET', 'POST'])
+def forgot_password_reset_page(request):
+    if request.user.is_authenticated:
+        return redirect(home_for(request.user))
+
+    reset_token = request.session.get('password_reset_token')
+    user_pk = request.session.get('password_reset_user')
+    user = User.objects.filter(pk=user_pk).first() if user_pk else None
+    if not reset_token or user is None:
+        messages.info(request, 'Sesi reset password tidak valid. Silakan ulangi proses lupa kata sandi.')
+        return redirect('pages:forgot_password')
+
+    if request.method == 'POST':
+        new_password = request.POST.get('new_password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if not new_password or not confirm_password:
+            messages.error(request, 'Kata sandi baru dan konfirmasi wajib diisi.')
+        elif new_password != confirm_password:
+            messages.error(request, 'Konfirmasi kata sandi tidak sama.')
+        else:
+            try:
+                confirm_password_reset(reset_token, new_password)
+            except DjangoValidationError as exc:
+                for err in exc.messages:
+                    messages.error(request, err)
+            except OTPError as exc:
+                messages.error(request, str(exc))
+                return redirect('pages:forgot_password')
+            else:
+                request.session.pop('password_reset_token', None)
+                request.session.pop('password_reset_user', None)
+                request.session.pop('pending_password_reset_user', None)
+                log_security_event(
+                    SecurityEvent.PASSWORD_RESET_COMPLETED,
+                    request=request, user=user, email=user.email,
+                )
+                messages.success(request, 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.')
+                return redirect('pages:login')
+
+    return render(request, 'auth/forgot_password_reset.html', {
+        'page_title': 'Buat Kata Sandi Baru',
+        'page_subtitle': 'Masukkan kata sandi baru untuk akun Anda.',
+        'email': user.email,
     })

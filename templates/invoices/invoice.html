@@ -1,0 +1,328 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Invoice {{ invoice_number }} — LAREH</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm;
+    @bottom-center {
+      content: "Halaman " counter(page) " dari " counter(pages);
+      font-size: 8pt;
+      color: #8a8a8a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+    font-size: 10pt;
+    color: #212529;
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  /* ---- Kop surat ---- */
+  .kop {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 3px solid #b8860b;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18pt;
+    color: #8a6508;
+    letter-spacing: 1px;
+  }
+  .brand .tagline {
+    margin: 2px 0 0;
+    font-size: 9pt;
+    color: #6c757d;
+  }
+  .brand .org {
+    margin: 4px 0 0;
+    font-size: 8.5pt;
+    color: #495057;
+  }
+  .title-block { text-align: right; }
+  .title-block .word {
+    margin: 0;
+    font-size: 22pt;
+    font-weight: bold;
+    color: #212529;
+    letter-spacing: 4px;
+  }
+  .title-block .meta { font-size: 9pt; color: #6c757d; margin-top: 2px; }
+  .title-block .status {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 14px;
+    border-radius: 4px;
+    font-size: 11pt;
+    font-weight: bold;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .status.dp { background: #e8890c; }
+  .status.lunas { background: #198754; }
+
+  /* ---- Grid informasi ---- */
+  .grid { display: flex; gap: 14px; margin-bottom: 14px; }
+  .box {
+    flex: 1;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 9px 11px;
+  }
+  .box h2 {
+    margin: 0 0 6px;
+    font-size: 9pt;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #8a6508;
+    border-bottom: 1px dashed #dee2e6;
+    padding-bottom: 4px;
+  }
+  .kv { display: flex; margin: 2px 0; font-size: 9.5pt; }
+  .kv .k { width: 92px; color: #6c757d; flex-shrink: 0; }
+  .kv .v { font-weight: 600; word-break: break-word; }
+
+  /* ---- Tabel ---- */
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 9pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #8a6508;
+    padding: 6px 0 5px;
+  }
+  th, td {
+    border: 1px solid #dee2e6;
+    padding: 6px 8px;
+    font-size: 9.5pt;
+    vertical-align: top;
+  }
+  thead th { background: #f3f0e6; color: #495057; font-size: 9pt; }
+  .num { text-align: right; white-space: nowrap; }
+  .center { text-align: center; }
+  tfoot td { background: #fafafa; font-weight: bold; }
+  tfoot tr.total-row td { background: #f3f0e6; font-size: 10.5pt; }
+
+  .pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 8.5pt;
+    font-weight: bold;
+    color: #fff;
+  }
+  .pill.verified { background: #198754; }
+  .pill.pending { background: #e8890c; }
+  .pill.rejected { background: #dc3545; }
+  .pill.expired { background: #6c757d; }
+
+  .empty { text-align: center; color: #6c757d; font-style: italic; }
+
+  .note { font-size: 8.5pt; color: #6c757d; margin-top: 4px; }
+
+  /* ---- Footer / tanda tangan ---- */
+  .sign-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 26px;
+    page-break-inside: avoid;
+  }
+  .sign { text-align: center; width: 200px; }
+  .sign .role { font-size: 9pt; color: #6c757d; }
+  .sign .name { font-weight: bold; margin-top: 46px; font-size: 10pt; }
+  .footer-note {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #dee2e6;
+    font-size: 8pt;
+    color: #8a8a8a;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- Kop -->
+<div class="kop">
+  <div class="brand">
+    <h1>LAREH</h1>
+    <p class="tagline">Rantak Alam Wedding Organizer</p>
+    <p class="org">Biro Kegiatan &amp; Jasa — sistem informasi WEB-BKMM</p>
+  </div>
+  <div class="title-block">
+    <p class="word">INVOICE</p>
+    <div class="meta">No. {{ invoice_number }}</div>
+    <div class="meta">Tanggal: {{ invoice_date }}</div>
+    {% if status_label == 'PELUNASAN' %}
+      <span class="status lunas">PELUNASAN</span>
+    {% else %}
+      <span class="status dp">DP</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Info pesanan & pelanggan -->
+<div class="grid">
+  <div class="box">
+    <h2>Data Pelanggan</h2>
+    <div class="kv"><span class="k">Nama</span><span class="v">{{ customer.nama }}</span></div>
+    <div class="kv"><span class="k">Username</span><span class="v">{{ customer.username }}</span></div>
+    <div class="kv"><span class="k">Email</span><span class="v">{{ customer.email }}</span></div>
+    <div class="kv"><span class="k">Telepon</span><span class="v">{{ customer.telepon }}</span></div>
+    <div class="kv"><span class="k">Kampus</span><span class="v">{{ customer.kampus }}</span></div>
+    <div class="kv"><span class="k">Alamat</span><span class="v">{{ customer.alamat }}</span></div>
+  </div>
+  <div class="box">
+    <h2>Data Pesanan</h2>
+    <div class="kv"><span class="k">Kode booking</span><span class="v">{{ booking.booking_code }}</span></div>
+    <div class="kv"><span class="k">Status pesanan</span><span class="v">{{ booking.get_status_display }}</span></div>
+    <div class="kv"><span class="k">Mulai acara</span><span class="v">{{ booking.event_start_at|date:'d M Y H:i' }}</span></div>
+    <div class="kv"><span class="k">Selesai acara</span><span class="v">{{ booking.event_end_at|date:'d M Y H:i'|default:'—' }}</span></div>
+    <div class="kv"><span class="k">Lokasi</span><span class="v">{{ booking.event_location }}</span></div>
+    <div class="kv"><span class="k">Dibuat</span><span class="v">{{ booking.created_at|date:'d M Y H:i' }}</span></div>
+    {% if booking.notes %}
+    <div class="kv"><span class="k">Catatan</span><span class="v">{{ booking.notes }}</span></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Rincian biaya -->
+<table>
+  <caption>Rincian Biaya</caption>
+  <thead>
+    <tr>
+      <th class="center" style="width: 30px;">No</th>
+      <th>Uraian</th>
+      <th class="center" style="width: 60px;">Jumlah</th>
+      <th class="num" style="width: 120px;">Harga Satuan</th>
+      <th class="num" style="width: 130px;">Subtotal</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td class="center">{{ forloop.counter }}</td>
+      <td>
+        {{ item.item_name }}
+        {% if item.notes %}<div class="note">{{ item.notes }}</div>{% endif %}
+      </td>
+      <td class="center">{{ item.quantity }}</td>
+      <td class="num">Rp{{ item.unit_price|floatformat:0|intcomma }}</td>
+      <td class="num">Rp{{ item.subtotal|floatformat:0|intcomma }}</td>
+    </tr>
+    {% endfor %}
+    {% for res in reservations %}
+    <tr>
+      <td class="center">{{ forloop.counter }}</td>
+      <td>
+        Sewa inventaris: {{ res.item.name }}
+        <div class="note">
+          {{ res.reserved_from|date:'d M Y' }} s/d {{ res.reserved_to|date:'d M Y' }}
+          ({{ res.duration_days }} hari)
+        </div>
+      </td>
+      <td class="center">{{ res.quantity }}</td>
+      <td class="num">Rp{{ res.unit_price_per_day|floatformat:0|intcomma }}/hari</td>
+      <td class="num">Rp{{ res.subtotal|floatformat:0|intcomma }}</td>
+    </tr>
+    {% endfor %}
+    {% if not items and not reservations %}
+    <tr><td colspan="5" class="empty">Tidak ada rincian biaya.</td></tr>
+    {% endif %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="4" class="num">Total Pesanan</td>
+      <td class="num">Rp{{ booking.total_price|floatformat:0|intcomma }}</td>
+    </tr>
+    <tr>
+      <td colspan="4" class="num">Total Terbayar (terverifikasi)</td>
+      <td class="num">Rp{{ total_bayar|floatformat:0|intcomma }}</td>
+    </tr>
+    <tr class="total-row">
+      <td colspan="4" class="num">Sisa Tagihan</td>
+      <td class="num">Rp{{ sisa_bayar|floatformat:0|intcomma }}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- Riwayat pembayaran -->
+<table>
+  <caption>Riwayat Pembayaran</caption>
+  <thead>
+    <tr>
+      <th>Kode</th>
+      <th>Jenis</th>
+      <th>Metode</th>
+      <th>Tanggal Bayar</th>
+      <th class="num">Jumlah</th>
+      <th class="center">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for payment in payments %}
+    <tr>
+      <td>{{ payment.payment_code }}</td>
+      <td>{{ payment.get_payment_type_display }}</td>
+      <td>{{ payment.get_method_display }}</td>
+      <td>{{ payment.paid_at|date:'d M Y H:i'|default:payment.created_at|date:'d M Y H:i' }}</td>
+      <td class="num">Rp{{ payment.amount|floatformat:0|intcomma }}</td>
+      <td class="center">
+        <span class="pill
+          {% if payment.status == 'verified' %}verified
+          {% elif payment.status == 'pending' %}pending
+          {% elif payment.status == 'rejected' %}rejected
+          {% else %}expired{% endif %}">
+          {{ payment.get_status_display }}
+        </span>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="empty">Belum ada pembayaran.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<p class="note">
+  Status invoice <strong>{{ status_label }}</strong>
+  {% if status_label == 'DP' %}
+    — tagihan belum lunas; sisa pembayaran sebesar
+    Rp{{ sisa_bayar|floatformat:0|intcomma }} masih harus diselesaikan.
+  {% else %}
+    — seluruh tagihan telah lunas terverifikasi.
+  {% endif %}
+</p>
+
+<!-- Tanda tangan -->
+<div class="sign-row">
+  <div class="sign">
+    <div class="role">Pelanggan</div>
+    <div class="name">{{ customer.nama }}</div>
+  </div>
+  <div class="sign">
+    <div class="role">Hormat kami,</div>
+    <div class="name">Tim LAREH — BKMM</div>
+  </div>
+</div>
+
+<div class="footer-note">
+  Dokumen ini dibuat otomatis oleh sistem WEB-BKMM (LAREH – Rantak Alam Wedding Organizer)
+  pada {{ invoice_date }} dan sah tanpa tanda tangan basah.
+</div>
+
+</body>
+</html>

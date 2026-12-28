@@ -95,6 +95,17 @@
           <span class="fw-bold text-danger">Sisa Rp{{ sisa_bayar|floatformat:0|intcomma }}</span>
         </div>
 
+        {% if has_verified_payment %}
+        <a href="{% url 'pages:order_invoice' pk=booking.pk %}" class="btn btn-gold w-100 mb-3">
+          <i class="bi bi-file-earmark-arrow-down me-1"></i> Unduh Invoice (PDF)
+        </a>
+        {% else %}
+        <p class="small text-muted mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Invoice dapat diunduh setelah pembayaran diverifikasi oleh staf BKMM.
+        </p>
+        {% endif %}
+
         {% if payments %}
         <ul class="list-group list-group-flush mb-3">
           {% for payment in payments %}

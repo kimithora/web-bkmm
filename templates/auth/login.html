@@ -18,8 +18,11 @@
       </div>
 
       <div class="mb-3">
-        <label for="id_password" class="form-label">Password</label>
-        <input type="password" class="form-control" id="id_password"
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="id_password" class="form-label mb-0">Password</label>
+          <a href="{% url 'pages:forgot_password' %}" class="small text-decoration-none">Lupa kata sandi?</a>
+        </div>
+        <input type="password" class="form-control mt-1" id="id_password"
                name="password" autocomplete="current-password" required>
       </div>
 

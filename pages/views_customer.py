@@ -17,7 +17,7 @@ from galleries.models import GalleryAlbum, GalleryImage
 from inventory.models import CampusLoan, CampusLoanStatus, InventoryCategory, InventoryItem, InventoryReservation, ReservationStatus
 from inventory.services import available_stock, available_stock_for_loan, estimate_rental_total
 from packages.models import ServicePackage
-from payments.models import Payment, PaymentMethod, PaymentType
+from payments.models import Payment, PaymentMethod, PaymentStatus, PaymentType
 from services.models import Service, ServiceCategory
 
 from .decorators import customer_page, login_required_page
@@ -311,6 +311,9 @@ def order_detail(request, pk):
         'history': booking.status_histories.select_related('changed_by'),
         'payment_types': PaymentType.choices,
         'payment_methods': PaymentMethod.choices,
+        'has_verified_payment': booking.payments.filter(
+            status=PaymentStatus.VERIFIED,
+        ).exists(),
         'sisa_bayar': booking.total_price - sum(
             (p.amount for p in booking.payments.all() if p.status == 'verified'),
             Decimal('0'),

@@ -305,6 +305,7 @@ def bookings(request):
 
     detail_id = request.GET.get('detail')
     detail = None
+    detail_has_verified_payment = False
     if detail_id:
         detail = (
             Booking.objects.filter(pk=detail_id)
@@ -315,6 +316,10 @@ def bookings(request):
             )
             .first()
         )
+        if detail is not None:
+            detail_has_verified_payment = detail.payments.filter(
+                status=PaymentStatus.VERIFIED,
+            ).exists()
 
     bookings_list = list(bookings_qs[:100])
     for booking in bookings_list:
@@ -332,6 +337,7 @@ def bookings(request):
         'status_choices': BookingStatus.choices,
         'query': query,
         'detail': detail,
+        'detail_has_verified_payment': detail_has_verified_payment,
         'total': bookings_qs.count(),
     })
 
