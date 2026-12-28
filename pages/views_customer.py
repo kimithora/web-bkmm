@@ -20,7 +20,7 @@ from packages.models import ServicePackage
 from payments.models import Payment, PaymentMethod, PaymentStatus, PaymentType
 from services.models import Service, ServiceCategory
 
-from .decorators import customer_page, login_required_page
+from .decorators import customer_page, login_required_page, pic_kampus_page
 
 
 def _aware(value):
@@ -421,7 +421,7 @@ def galeri_detail(request, pk):
 # Peminjaman antar kampus
 # --------------------------------------------------------------------- #
 
-@customer_page
+@pic_kampus_page
 @require_http_methods(['GET', 'POST'])
 def campus_loans(request):
     # Tampilkan barang milik kampus lain (antar kampus). Barang BKMM (tanpa owner) tidak masuk sini.
@@ -515,7 +515,7 @@ def campus_loans(request):
     })
 
 
-@customer_page
+@pic_kampus_page
 @require_http_methods(['POST'])
 def campus_loan_cancel(request, pk):
     loan = get_object_or_404(CampusLoan, pk=pk, borrower=request.user)

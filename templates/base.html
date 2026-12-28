@@ -106,9 +106,11 @@
         <a href="{% url 'pages:campus_inventory' %}" class="nav-link{% if request.resolver_match.url_name == 'campus_inventory' %} active{% endif %}">
           <i class="bi bi-box-seam"></i><span>Inventaris Kampus</span>
         </a>
-        <a href="{% url 'pages:campus_loans' %}" class="nav-link{% if request.resolver_match.url_name == 'campus_loans' %} active{% endif %}">
+        {% if user.is_pic_kampus %}
+        <a href="{% url 'pages:campus_loans' %}" class="nav-link{% if request.resolver_match.url_name == 'campus_loans' or request.resolver_match.url_name == 'campus_loan_cancel' %} active{% endif %}">
           <i class="bi bi-arrow-left-right"></i><span>Peminjaman Kampus</span>
         </a>
+        {% endif %}
         <a href="{% url 'pages:profile' %}" class="nav-link{% if request.resolver_match.url_name == 'profile' %} active{% endif %}">
           <i class="bi bi-person"></i><span>Profil</span>
         </a>
