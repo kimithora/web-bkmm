@@ -340,10 +340,23 @@ def review_submit(request, pk):
         messages.error(request, 'Tulis ulasan minimal 5 karakter.')
         return redirect('pages:order_detail', pk=pk)
 
+    try:
+        rating = int(request.POST.get('rating', ''))
+    except (TypeError, ValueError):
+        rating = 0
+    if rating not in (1, 2, 3, 4, 5):
+        messages.error(request, 'Pilih rating bintang 1–5.')
+        return redirect('pages:order_detail', pk=pk)
+
     label, score = analyze_sentiment(comment)
     Review.objects.update_or_create(
         booking=booking,
-        defaults={'comment': comment, 'sentiment': label, 'score': score},
+        defaults={
+            'comment': comment,
+            'rating': rating,
+            'sentiment': label,
+            'score': score,
+        },
     )
     messages.success(
         request,

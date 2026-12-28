@@ -93,19 +93,36 @@
           <i class="bi bi-chat-left-quote me-2 text-warning"></i>Ulasan
         </h2>
 
+        <style>
+          .star-rating { display: flex; flex-direction: row-reverse;
+            justify-content: flex-end; gap: 3px; font-size: 1.7rem;
+            line-height: 1; margin-bottom: .5rem; }
+          .star-rating input { position: absolute; opacity: 0;
+            pointer-events: none; }
+          .star-rating label { color: #dee2e6; cursor: pointer;
+            transition: color .15s; }
+          .star-rating input:checked ~ label,
+          .star-rating label:hover,
+          .star-rating label:hover ~ label { color: #e8a90c; }
+        </style>
+
         {% if review %}
         <div class="d-flex justify-content-between align-items-center mb-2">
+          <span>
+            <span class="fs-5 text-warning">{{ review.stars }}</span>
+            <span class="small text-muted">({{ review.rating }}/5)</span>
+          </span>
           <span class="badge
             {% if review.sentiment == 'positive' %}text-bg-success
             {% elif review.sentiment == 'negative' %}text-bg-danger
             {% else %}text-bg-secondary{% endif %}">
             Sentimen: {{ review.sentiment_label }}
           </span>
-          <span class="small text-muted">skor {% if review.score > 0 %}+{% endif %}{{ review.score|floatformat:1 }}</span>
         </div>
         <p class="mb-1">{{ review.comment|linebreaksbr }}</p>
         <div class="small text-muted mb-3">
           Diperbarui {{ review.updated_at|date:'d M Y H:i' }}
+          · skor sentimen {% if review.score > 0 %}+{% endif %}{{ review.score|floatformat:1 }}
         </div>
 
         <details>
@@ -114,6 +131,14 @@
           </summary>
           <form method="post" action="{% url 'pages:review_submit' pk=booking.pk %}" class="mt-2">
             {% csrf_token %}
+            <label class="form-label small text-muted mb-1">Rating</label>
+            <div class="star-rating">
+              {% for i in "54321" %}
+              <input type="radio" name="rating" value="{{ i }}" id="star{{ i }}"
+                     {% if review.rating|stringformat:"s" == i %}checked{% endif %} required>
+              <label for="star{{ i }}" title="{{ i }} bintang">★</label>
+              {% endfor %}
+            </div>
             <textarea name="comment" class="form-control" rows="3" minlength="5"
                       required>{{ review.comment }}</textarea>
             <button type="submit" class="btn btn-gold btn-sm mt-2">
@@ -122,11 +147,18 @@
           </form>
         </details>
         {% else %}
-        <p class="small text-muted">
-          Bagikan pengalaman Anda — ulasan membantu kami meningkatkan layanan.
+        <p class="small text-muted mb-2">
+          Bagikan pengalaman Anda — rating & ulasan membantu kami meningkatkan layanan.
         </p>
         <form method="post" action="{% url 'pages:review_submit' pk=booking.pk %}">
           {% csrf_token %}
+          <label class="form-label small text-muted mb-1">Rating</label>
+          <div class="star-rating">
+            {% for i in "54321" %}
+            <input type="radio" name="rating" value="{{ i }}" id="star{{ i }}" required>
+            <label for="star{{ i }}" title="{{ i }} bintang">★</label>
+            {% endfor %}
+          </div>
           <textarea name="comment" class="form-control" rows="3" minlength="5"
                     placeholder="Tulis ulasan Anda… (minimal 5 karakter)" required></textarea>
           <button type="submit" class="btn btn-gold w-100 mt-2">

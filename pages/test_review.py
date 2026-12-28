@@ -59,6 +59,27 @@ class SentimentEngineTests(TestCase):
         self.assertEqual(label_id("negative"), "Negatif")
         self.assertEqual(label_id("neutral"), "Netral")
 
+    def test_stemming_imbuhan(self):
+        # kata ber-imbuhan tetap dikenali leksikonnya
+        self.assertEqual(analyze("Pelayanannya memuaskan sekali")[0], "positive")
+        self.assertEqual(analyze("Acaranya tertunda berjam-jam")[0], "negative")
+        self.assertEqual(analyze("Petugasnya menyebalkan sekali")[0], "negative")
+        self.assertEqual(analyze("Mengganggu dan membingungkan")[0], "negative")
+
+    def test_kasus_umum_lengkap(self):
+        kasus = [
+            ("Pelayanannya sangat bagus dan ramah", "positive"),
+            ("hasilnya tidak jelek", "positive"),
+            ("petugasnya tidak ramah", "negative"),
+            ("Acara digunakan pada hari Senin", "neutral"),
+            ("Semuanya luar biasa", "positive"),
+            ("Tim sudah bekerja dengan hati-hati", "neutral"),
+            ("Pembayarannya lambat dan ribet", "negative"),
+        ]
+        for teks, harapan in kasus:
+            with self.subTest(teks=teks):
+                self.assertEqual(analyze(teks)[0], harapan)
+
 
 class ReviewFlowTests(TestCase):
     def setUp(self):
@@ -85,7 +106,8 @@ class ReviewFlowTests(TestCase):
     def test_kirim_ulasan_setelah_selesai(self):
         self.client.login(username="pelanggan1", password=STRONG)
         resp = self.client.post(
-            self.url, {"comment": "Pelayanannya sangat bagus dan ramah"},
+            self.url,
+            {"comment": "Pelayanannya sangat bagus dan ramah", "rating": 5},
             SERVER_NAME="127.0.0.1",
         )
         self.assertEqual(resp.status_code, 302)
@@ -93,6 +115,7 @@ class ReviewFlowTests(TestCase):
         review = Review.objects.get(booking=self.booking)
         self.assertEqual(review.sentiment, ReviewSentiment.POSITIVE)
         self.assertGreater(review.score, 0)
+        self.assertEqual(review.rating, 5)
 
         # ulasan tampil di halaman detail pesanan
         resp = self.client.get(self.detail_url, SERVER_NAME="127.0.0.1")
@@ -102,18 +125,37 @@ class ReviewFlowTests(TestCase):
     def test_ulasan_negatif_terdeteksi(self):
         self.client.login(username="pelanggan1", password=STRONG)
         self.client.post(
-            self.url, {"comment": "Acara terlambat dan pelayanannya buruk"},
+            self.url,
+            {"comment": "Acara terlambat dan pelayanannya buruk", "rating": 2},
             SERVER_NAME="127.0.0.1",
         )
         review = Review.objects.get(booking=self.booking)
         self.assertEqual(review.sentiment, ReviewSentiment.NEGATIVE)
+        self.assertEqual(review.rating, 2)
+
+    def test_rating_wajib_dipilih(self):
+        # tanpa rating -> ulasan tidak tersimpan
+        self.client.login(username="pelanggan1", password=STRONG)
+        self.client.post(
+            self.url, {"comment": "ulasan tanpa bintang"},
+            SERVER_NAME="127.0.0.1",
+        )
+        self.assertFalse(Review.objects.filter(booking=self.booking).exists())
+
+        # rating di luar 1-5 -> juga ditolak
+        self.client.post(
+            self.url, {"comment": "rating tidak valid", "rating": 9},
+            SERVER_NAME="127.0.0.1",
+        )
+        self.assertFalse(Review.objects.filter(booking=self.booking).exists())
 
     def test_belum_selesai_tidak_bisa_ulas(self):
         self.booking.status = BookingStatus.CONFIRMED
         self.booking.save(update_fields=["status"])
         self.client.login(username="pelanggan1", password=STRONG)
         resp = self.client.post(
-            self.url, {"comment": "sudah selesai pelayanannya"},
+            self.url,
+            {"comment": "sudah selesai pelayanannya", "rating": 4},
             SERVER_NAME="127.0.0.1",
         )
         self.assertEqual(resp.status_code, 302)
@@ -122,27 +164,35 @@ class ReviewFlowTests(TestCase):
     def test_pihak_lain_tidak_bisa_ulas(self):
         self.client.login(username="pelanggan2", password=STRONG)
         resp = self.client.post(
-            self.url, {"comment": "ikut mengulas pesanan orang"},
+            self.url,
+            {"comment": "ikut mengulas pesanan orang", "rating": 3},
             SERVER_NAME="127.0.0.1",
         )
         self.assertEqual(resp.status_code, 404)
 
     def test_tanpa_login_ke_halaman_masuk(self):
         resp = self.client.post(
-            self.url, {"comment": "isi ulasan"}, SERVER_NAME="127.0.0.1",
+            self.url,
+            {"comment": "isi ulasan", "rating": 5},
+            SERVER_NAME="127.0.0.1",
         )
         self.assertEqual(resp.status_code, 302)
         self.assertIn(reverse("pages:login"), resp["Location"])
 
     def test_ulasan_pendek_ditolak(self):
         self.client.login(username="pelanggan1", password=STRONG)
-        self.client.post(self.url, {"comment": "ok"}, SERVER_NAME="127.0.0.1")
+        self.client.post(
+            self.url,
+            {"comment": "ok", "rating": 5},
+            SERVER_NAME="127.0.0.1",
+        )
         self.assertFalse(Review.objects.filter(booking=self.booking).exists())
 
     def test_ubah_ulasan_menghitung_ulang_sentimen(self):
         self.client.login(username="pelanggan1", password=STRONG)
         self.client.post(
-            self.url, {"comment": "pelayanan sangat buruk dan lambat"},
+            self.url,
+            {"comment": "pelayanan sangat buruk dan lambat", "rating": 1},
             SERVER_NAME="127.0.0.1",
         )
         self.assertEqual(
@@ -152,11 +202,13 @@ class ReviewFlowTests(TestCase):
 
         # ubah jadi positif -> sentimen ikut berubah
         self.client.post(
-            self.url, {"comment": "akhirnya sangat bagus dan cepat"},
+            self.url,
+            {"comment": "akhirnya sangat bagus dan cepat", "rating": 4},
             SERVER_NAME="127.0.0.1",
         )
         review = Review.objects.get(booking=self.booking)
         self.assertEqual(review.sentiment, ReviewSentiment.POSITIVE)
+        self.assertEqual(review.rating, 4)
         self.assertEqual(Review.objects.count(), 1)  # tetap satu ulasan
 
 
@@ -176,7 +228,7 @@ class ReviewAdminPageTests(TestCase):
         )
         Review.objects.create(
             booking=self.done, comment="sangat memuaskan",
-            sentiment=ReviewSentiment.POSITIVE, score=3.0,
+            sentiment=ReviewSentiment.POSITIVE, score=3.0, rating=5,
         )
         # satu pesanan selesai tanpa ulasan
         Booking.objects.create(
@@ -201,7 +253,23 @@ class ReviewAdminPageTests(TestCase):
         self.assertEqual(resp.context["stats"]["total"], 1)
         self.assertEqual(resp.context["stats"]["positive"], 1)
         self.assertEqual(resp.context["stats"]["negative"], 0)
+        self.assertEqual(resp.context["stats"]["avg_rating"], 5.0)
         self.assertEqual(len(resp.context["pending_reviews"]), 1)
+
+    def test_bintang_tampil_di_panel(self):
+        self.client.login(username="staf1", password=STRONG)
+        resp = self.client.get(self.url, SERVER_NAME="127.0.0.1")
+        self.assertContains(resp, "★★★★★")  # kolom rating
+        self.assertContains(resp, "Rata-rata rating")
+
+    def test_bintang_tampil_di_detail_pesanan(self):
+        self.client.login(username="pelanggan1", password=STRONG)
+        resp = self.client.get(
+            reverse("pages:order_detail", args=[self.done.pk]),
+            SERVER_NAME="127.0.0.1",
+        )
+        self.assertContains(resp, "★★★★★")
+        self.assertContains(resp, "(5/5)")
 
     def test_filter_sentimen(self):
         self.client.login(username="staf1", password=STRONG)

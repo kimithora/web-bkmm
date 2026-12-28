@@ -946,12 +946,14 @@ def reviews(request):
 
     # Statistik keseluruhan (tanpa filter) untuk kartu ringkasan.
     avg_score = Review.objects.aggregate(avg=Avg('score'))['avg']
+    avg_rating = Review.objects.aggregate(avg=Avg('rating'))['avg']
     stats = {
         'total': Review.objects.count(),
         'positive': Review.objects.filter(sentiment=ReviewSentiment.POSITIVE).count(),
         'negative': Review.objects.filter(sentiment=ReviewSentiment.NEGATIVE).count(),
         'neutral': Review.objects.filter(sentiment=ReviewSentiment.NEUTRAL).count(),
         'avg_score': round(avg_score, 2) if avg_score is not None else 0.0,
+        'avg_rating': round(avg_rating, 2) if avg_rating is not None else None,
     }
 
     # Pesanan selesai yang pelanggannya belum mengisi ulasan.

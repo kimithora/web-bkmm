@@ -163,6 +163,7 @@ class Review(models.Model):
         Booking, on_delete=models.CASCADE, related_name="review",
         verbose_name="pesanan",
     )
+    rating = models.PositiveSmallIntegerField("rating", default=5)
     comment = models.TextField("ulasan")
     sentiment = models.CharField(
         "sentimen", max_length=20, choices=ReviewSentiment.choices,
@@ -174,6 +175,12 @@ class Review(models.Model):
 
     class Meta:
         ordering = ["-updated_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1, rating__lte=5),
+                name="review_rating_1_5",
+            ),
+        ]
         verbose_name = "ulasan"
         verbose_name_plural = "ulasan"
 
@@ -185,3 +192,9 @@ class Review(models.Model):
         from .sentiment import label_id
 
         return label_id(self.sentiment)
+
+    @property
+    def stars(self):
+        """Bintang penuh/kosong untuk tampilan (mis. ★★★★☆)."""
+        rating = self.rating or 0
+        return "★" * rating + "☆" * (5 - rating)
