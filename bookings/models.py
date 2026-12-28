@@ -144,3 +144,44 @@ class BookingStatusHistory(models.Model):
 
     def __str__(self):
         return f"{self.booking.booking_code} -> {self.status} ({self.changed_at:%Y-%m-%d %H:%M})"
+
+
+class ReviewSentiment(models.TextChoices):
+    POSITIVE = "positive", "Positif"
+    NEGATIVE = "negative", "Negatif"
+    NEUTRAL = "neutral", "Netral"
+
+
+class Review(models.Model):
+    """Ulasan pelanggan setelah pesanan selesai, plus hasil analisis sentimen.
+
+    Satu ulasan per pesanan (``OneToOne``). ``sentiment`` dan ``score``
+    dihitung oleh :mod:`bookings.sentiment` saat ulasan dikirim/diedit.
+    """
+
+    booking = models.OneToOneField(
+        Booking, on_delete=models.CASCADE, related_name="review",
+        verbose_name="pesanan",
+    )
+    comment = models.TextField("ulasan")
+    sentiment = models.CharField(
+        "sentimen", max_length=20, choices=ReviewSentiment.choices,
+        default=ReviewSentiment.NEUTRAL,
+    )
+    score = models.FloatField("skor sentimen", default=0.0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        verbose_name = "ulasan"
+        verbose_name_plural = "ulasan"
+
+    def __str__(self):
+        return f"Ulasan {self.booking.booking_code} ({self.sentiment})"
+
+    @property
+    def sentiment_label(self):
+        from .sentiment import label_id
+
+        return label_id(self.sentiment)

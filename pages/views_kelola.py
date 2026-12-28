@@ -3,7 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.db.models import Q, Sum
+from django.db.models import Avg, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.models import Role, User
 from accounts.serializers import AdminUserCreateSerializer
-from bookings.models import Booking, BookingStatus, STATUS_TRANSITIONS
+from bookings.models import Booking, BookingStatus, Review, ReviewSentiment, STATUS_TRANSITIONS
 from bookings.services import change_booking_status
 from galleries.models import GalleryAlbum, GalleryImage
 from inventory.models import CampusLoan, CampusLoanStatus, InventoryCategory, InventoryItem, ItemCondition
@@ -920,5 +920,52 @@ def campus_loans(request):
         'loans': loans[:100],
         'status_filter': status_filter,
         'status_choices': CampusLoanStatus.choices,
+        'query': query,
+    })
+
+
+@staff_required_page
+@require_http_methods(['GET'])
+def reviews(request):
+    """Ulasan pelanggan + hasil analisis sentimen (panel staf BKMM)."""
+    sentiment_filter = request.GET.get('sentiment', '')
+    query = request.GET.get('q', '').strip()
+
+    reviews_qs = Review.objects.select_related(
+        'booking', 'booking__customer',
+    )
+    if sentiment_filter in ReviewSentiment.values:
+        reviews_qs = reviews_qs.filter(sentiment=sentiment_filter)
+    if query:
+        reviews_qs = reviews_qs.filter(
+            Q(comment__icontains=query)
+            | Q(booking__booking_code__icontains=query)
+            | Q(booking__customer__username__icontains=query)
+            | Q(booking__customer__first_name__icontains=query)
+        )
+
+    # Statistik keseluruhan (tanpa filter) untuk kartu ringkasan.
+    avg_score = Review.objects.aggregate(avg=Avg('score'))['avg']
+    stats = {
+        'total': Review.objects.count(),
+        'positive': Review.objects.filter(sentiment=ReviewSentiment.POSITIVE).count(),
+        'negative': Review.objects.filter(sentiment=ReviewSentiment.NEGATIVE).count(),
+        'neutral': Review.objects.filter(sentiment=ReviewSentiment.NEUTRAL).count(),
+        'avg_score': round(avg_score, 2) if avg_score is not None else 0.0,
+    }
+
+    # Pesanan selesai yang pelanggannya belum mengisi ulasan.
+    pending_reviews = Booking.objects.filter(
+        status=BookingStatus.COMPLETED, review__isnull=True,
+    ).select_related('customer').order_by('-updated_at')[:20]
+
+    return render(request, 'kelola/reviews.html', {
+        'page_title': 'Ulasan & Sentimen',
+        'page_subtitle': 'Analisis sentimen ulasan pelanggan (NLP leksikon).',
+        'reviews': reviews_qs[:100],
+        'stats': stats,
+        'pending_reviews': pending_reviews,
+        'sentiment_filter': sentiment_filter,
+        'sentiment_choices': ReviewSentiment.choices,
         'query': query,
     })

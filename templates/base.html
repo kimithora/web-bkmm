@@ -89,6 +89,9 @@
         <a href="{% url 'pages:kelola_payments' %}" class="nav-link{% if request.resolver_match.url_name == 'kelola_payments' %} active{% endif %}">
           <i class="bi bi-credit-card"></i><span>Pembayaran</span>
         </a>
+        <a href="{% url 'pages:kelola_reviews' %}" class="nav-link{% if request.resolver_match.url_name == 'kelola_reviews' %} active{% endif %}">
+          <i class="bi bi-chat-left-quote"></i><span>Ulasan</span>
+        </a>
         <a href="{% url 'pages:kelola_galleries' %}" class="nav-link{% if request.resolver_match.url_name == 'kelola_galleries' %} active{% endif %}">
           <i class="bi bi-images"></i><span>Galeri</span>
         </a>

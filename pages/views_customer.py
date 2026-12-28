@@ -11,8 +11,9 @@ from django.utils.dateparse import parse_datetime, parse_date
 from django.views.decorators.http import require_http_methods
 
 from accounts.serializers import ChangePasswordSerializer, UpdateMeSerializer
-from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory
+from bookings.models import Booking, BookingItem, BookingStatus, BookingStatusHistory, Review
 from bookings.services import change_booking_status
+from bookings.sentiment import analyze as analyze_sentiment, label_id
 from galleries.models import GalleryAlbum, GalleryImage
 from inventory.models import CampusLoan, CampusLoanStatus, InventoryCategory, InventoryItem, InventoryReservation, ReservationStatus
 from inventory.services import available_stock, available_stock_for_loan, estimate_rental_total
@@ -318,7 +319,37 @@ def order_detail(request, pk):
             (p.amount for p in booking.payments.all() if p.status == 'verified'),
             Decimal('0'),
         ),
+        'review': Review.objects.filter(booking=booking).first(),
     })
+
+
+@login_required_page
+@require_http_methods(['POST'])
+def review_submit(request, pk):
+    """Kirim atau ubah ulasan pesanan yang sudah selesai.
+
+    Sentimen dihitung ulang setiap kali ulasan disimpan.
+    """
+    booking = get_object_or_404(Booking, pk=pk, customer=request.user)
+    if booking.status != BookingStatus.COMPLETED:
+        messages.error(request, 'Ulasan hanya bisa diberikan setelah pesanan selesai.')
+        return redirect('pages:order_detail', pk=pk)
+
+    comment = request.POST.get('comment', '').strip()
+    if len(comment) < 5:
+        messages.error(request, 'Tulis ulasan minimal 5 karakter.')
+        return redirect('pages:order_detail', pk=pk)
+
+    label, score = analyze_sentiment(comment)
+    Review.objects.update_or_create(
+        booking=booking,
+        defaults={'comment': comment, 'sentiment': label, 'score': score},
+    )
+    messages.success(
+        request,
+        f'Ulasan tersimpan. Sentimen terdeteksi: {label_id(label)}.',
+    )
+    return redirect('pages:order_detail', pk=pk)
 
 
 # --------------------------------------------------------------------- #
