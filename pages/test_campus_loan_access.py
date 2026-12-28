@@ -42,6 +42,7 @@ class CampusLoanAccessTests(TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, "Peminjaman Kampus")
+        self.assertNotContains(resp, "Inventaris Kampus")
 
     def test_client_biasa_ditolak_dari_url_batal(self):
         self.client.login(username="client1", password=STRONG)
@@ -61,6 +62,7 @@ class CampusLoanAccessTests(TestCase):
             reverse("pages:order_list"), SERVER_NAME="127.0.0.1",
         )
         self.assertContains(resp, "Peminjaman Kampus")
+        self.assertContains(resp, "Inventaris Kampus")
 
     def test_staf_dialihkan_ke_panel_kelola(self):
         self.client.login(username="staf1", password=STRONG)
