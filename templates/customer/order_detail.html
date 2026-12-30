@@ -85,8 +85,7 @@
       </div>
     </div>
 
-    <!-- Ulasan (hanya setelah pesanan selesai) -->
-    {% if booking.status == 'completed' %}
+    <!-- Ulasan (kartu selalu tampil; formulir hanya setelah pesanan selesai) -->
     <div class="card-soft mt-4">
       <div class="card-body">
         <h2 class="h6 fw-bold mb-3">
@@ -146,7 +145,7 @@
             </button>
           </form>
         </details>
-        {% else %}
+        {% elif booking.status == 'completed' %}
         <p class="small text-muted mb-2">
           Bagikan pengalaman Anda — rating & ulasan membantu kami meningkatkan layanan.
         </p>
@@ -165,10 +164,20 @@
             <i class="bi bi-send me-1"></i>Kirim Ulasan
           </button>
         </form>
+        {% else %}
+        <p class="small text-muted mb-0">
+          <i class="bi bi-lock me-1"></i>
+          {% if booking.status == 'cancelled' %}
+            Pesanan ini dibatalkan, sehingga ulasan tidak tersedia.
+          {% else %}
+            Ulasan dapat diberikan setelah pesanan berstatus
+            <span class="fw-semibold">Selesai</span> — status saat ini
+            <span class="fw-semibold">{{ booking.get_status_display }}</span>.
+          {% endif %}
+        </p>
         {% endif %}
       </div>
     </div>
-    {% endif %}
   </div>
 
   <!-- Pembayaran -->

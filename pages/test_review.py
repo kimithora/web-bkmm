@@ -177,6 +177,25 @@ class ReviewFlowTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertFalse(Review.objects.filter(booking=self.booking).exists())
 
+    def test_kartu_ulasan_selalu_tampil_meski_belum_selesai(self):
+        # kartu Ulasan tidak boleh hilang; hanya formulirnya yang dikunci
+        self.booking.status = BookingStatus.CONFIRMED
+        self.booking.save(update_fields=["status"])
+        self.client.login(username="pelanggan1", password=STRONG)
+        resp = self.client.get(self.detail_url, SERVER_NAME="127.0.0.1")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Ulasan dapat diberikan setelah pesanan berstatus")
+        self.assertContains(resp, "Terkonfirmasi")
+        self.assertNotContains(resp, 'name="rating"')  # formulir belum aktif
+
+    def test_kartu_ulasan_pesanan_dibatalkan(self):
+        self.booking.status = BookingStatus.CANCELLED
+        self.booking.save(update_fields=["status"])
+        self.client.login(username="pelanggan1", password=STRONG)
+        resp = self.client.get(self.detail_url, SERVER_NAME="127.0.0.1")
+        self.assertContains(resp, "Pesanan ini dibatalkan")
+        self.assertNotContains(resp, 'name="rating"')
+
     def test_pihak_lain_tidak_bisa_ulas(self):
         self.client.login(username="pelanggan2", password=STRONG)
         resp = self.client.post(
