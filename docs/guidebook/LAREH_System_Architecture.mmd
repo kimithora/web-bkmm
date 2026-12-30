@@ -1,0 +1,53 @@
+﻿flowchart TB
+    subgraph Client["Klien (Browser)"]
+        U1["Pengunjung / Customer / PIC Kampus"]
+        U2["Staf (Admin BKMM / Superadmin)"]
+    end
+
+    subgraph Frontend["Frontend (Server-Rendered)"]
+        TPL["Django Templates<br/>templates/* (base, auth, customer, kelola, invoices, pages)"]
+        STATIC["Static Assets<br/>static/css (style.css, lareh-theme.css)<br/>static/js (script.js: Bootstrap bundle + custom JS)"]
+        BOOT["Bootstrap 5.3.3 + Bootstrap Icons (CDN/bundled assets)"]
+    end
+
+    subgraph Django["Backend Django (Monolith) - config/"]
+        URL["config/urls.py<br/>Router utama"]
+        MW["Middleware<br/>Security, WhiteNoise, Session, CORS, CSRF, Auth, Messages, XFrame"]
+        PAGES["pages app<br/>views_auth / views_customer / views_kelola / views_invoice<br/>decorators & helpers"]
+        API["Django REST Framework API<br/>/api/auth/, /api/services/, /api/packages/, /api/bookings/,<br/>/api/schedules/, /api/inventory/, /api/payments/, /api/galleries/, /api/reports/"]
+        APPS["Domain Apps<br/>accounts, services, packages, bookings,<br/>schedules, inventory, payments, galleries, reports"]
+        AUTH["Auth & Security<br/>Custom User (AUTH_USER_MODEL=accounts.User)<br/>Token Auth DRF + Session Auth<br/>OTP Email (HMAC-SHA256), Audit Log"]
+        BIZ["Business Logic<br/>services.py per app, bookings.sentiment (lexicon)"]
+        ADMIN["Django Admin /admin/"]
+    end
+
+    subgraph Data["Data & Storage"]
+        DB[("SQLite3<br/>db.sqlite3 (default)")]
+        MEDIA[("Media Files<br/>media/ (bukti bayar, galeri, layanan, inventaris, surat)")]
+        STATICROOT[("Static Root<br/>staticfiles/ (collectstatic)")]
+    end
+
+    subgraph External["Layanan Eksternal / Lingkungan"]
+        SMTP["SMTP Email Server<br/>(konfigurasi via .env / env vars)"]
+        PYANY["Target Deploy: PythonAnywhere (panduan di docs)"]
+    end
+
+    U1 -->|HTTP/HTTPS| URL
+    U2 -->|HTTP/HTTPS| URL
+    URL --> MW
+    MW --> PAGES
+    MW --> API
+    MW --> ADMIN
+    PAGES --> TPL
+    TPL --> STATIC
+    STATIC --> BOOT
+    PAGES --> APPS
+    API --> APPS
+    APPS --> BIZ
+    APPS --> AUTH
+    APPS --> DB
+    PAGES --> DB
+    AUTH --> SMTP
+    APPS --> MEDIA
+    STATIC --> STATICROOT
+    Django -.deploy.-> PYANY

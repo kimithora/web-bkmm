@@ -17,6 +17,7 @@ urlpatterns = [
     path('forgot-password/verify/', views_auth.forgot_password_verify_page, name='forgot_password_verify'),
     path('forgot-password/reset/', views_auth.forgot_password_reset_page, name='forgot_password_reset'),
     path('terms/', views_auth.terms_page, name='terms'),
+    path('developer/', views_auth.developer_page, name='developer'),
 
     # --- Pelanggan ---
     path('catalog/', views_customer.catalog, name='catalog'),

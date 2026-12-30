@@ -1,0 +1,296 @@
+﻿erDiagram
+    USER ||--|| USER_PROFILE : "has one"
+    USER ||--o{ EMAIL_OTP_CHALLENGE : "has"
+    USER ||--o{ SECURITY_AUDIT_LOG : "logs (nullable)"
+    USER ||--o{ BOOKING : "customer (client/pic_kampus)"
+    USER ||--o{ SCHEDULE : "created_by"
+    USER ||--o{ ARTIST_GROUP : "leader (nullable)"
+    USER ||--o{ GROUP_MEMBER : "member"
+    USER ||--o{ PAYMENT : "verified_by (nullable)"
+    USER ||--o{ GALLERY_ALBUM : "created_by"
+    USER ||--o{ GALLERY_IMAGE : "uploaded_by"
+    USER ||--o{ REPORT : "generated_by"
+    USER ||--o{ BOOKING_STATUS_HISTORY : "changed_by"
+    USER ||--o{ INVENTORY_ITEM : "owner PIC (nullable)"
+    USER ||--o{ CAMPUS_LOAN : "borrower"
+    USER ||--o{ CAMPUS_LOAN : "approved_by (nullable)"
+
+    SERVICE_CATEGORY ||--o{ SERVICE : "contains"
+    SERVICE ||--o{ PACKAGE_ITEM : "included in"
+    SERVICE_PACKAGE ||--o{ PACKAGE_ITEM : "has"
+    SERVICE ||--o{ BOOKING_ITEM : "ordered as service"
+    SERVICE_PACKAGE ||--o{ BOOKING_ITEM : "ordered as package"
+
+    BOOKING ||--o{ BOOKING_ITEM : "contains"
+    BOOKING ||--o{ BOOKING_STATUS_HISTORY : "has history"
+    BOOKING ||--o| REVIEW : "has one review"
+    BOOKING ||--o{ SCHEDULE : "related (nullable)"
+    BOOKING ||--o{ INVENTORY_RESERVATION : "reserves"
+    BOOKING ||--o{ PAYMENT : "paid by"
+    BOOKING ||--o{ GALLERY_ALBUM : "documented by (nullable)"
+
+    ARTIST_GROUP ||--o{ GROUP_MEMBER : "has members"
+    ARTIST_GROUP ||--o{ SCHEDULE : "assigned to"
+
+    INVENTORY_CATEGORY ||--o{ INVENTORY_ITEM : "contains"
+    INVENTORY_ITEM ||--o{ INVENTORY_RESERVATION : "reserved"
+    INVENTORY_ITEM ||--o{ CAMPUS_LOAN : "loaned"
+
+    GALLERY_ALBUM ||--o{ GALLERY_IMAGE : "contains"
+
+    USER {
+        int id PK
+        string username UK
+        string email UK
+        string role "superadmin/admin_bkmm/client/pic_kampus"
+        bool is_staff
+        bool is_superuser
+        bool is_active
+        string password
+        datetime date_joined
+    }
+    USER_PROFILE {
+        int id PK
+        int user_id FK
+        string phone
+        text address
+        date birth_date
+        string campus_name
+        file rekomendasi_pdf
+        bool is_approved
+        datetime created_at
+        datetime updated_at
+    }
+    EMAIL_OTP_CHALLENGE {
+        int id PK
+        int user_id FK
+        string purpose "registration/password_reset"
+        string code_digest
+        int attempts
+        datetime expires_at
+        datetime consumed_at
+        string reset_token_digest
+        datetime reset_expires_at
+        datetime created_at
+    }
+    SECURITY_AUDIT_LOG {
+        int id PK
+        int user_id FK "nullable"
+        string event_type
+        string email
+        string ip_address
+        string user_agent
+        json metadata
+        datetime created_at
+    }
+    SERVICE_CATEGORY {
+        int id PK
+        string name UK
+        string slug UK
+        text description
+        datetime created_at
+    }
+    SERVICE {
+        int id PK
+        int category_id FK
+        string name
+        text description
+        decimal price
+        int duration_minutes
+        image image
+        bool is_active
+        datetime created_at
+        datetime updated_at
+    }
+    SERVICE_PACKAGE {
+        int id PK
+        string name UK
+        text description
+        decimal price
+        int duration_minutes
+        bool is_active
+        datetime created_at
+        datetime updated_at
+    }
+    PACKAGE_ITEM {
+        int id PK
+        int package_id FK
+        int service_id FK
+        int quantity
+        text notes
+    }
+    BOOKING {
+        int id PK
+        string booking_code UK
+        int customer_id FK
+        string status "pending/confirmed/cancelled/completed"
+        datetime event_start_at
+        datetime event_end_at
+        string event_location
+        text notes
+        decimal total_price
+        datetime created_at
+        datetime updated_at
+    }
+    BOOKING_ITEM {
+        int id PK
+        int booking_id FK
+        int service_id FK "nullable"
+        int package_id FK "nullable"
+        string item_name
+        int quantity
+        decimal unit_price
+        decimal subtotal
+        text notes
+    }
+    BOOKING_STATUS_HISTORY {
+        int id PK
+        int booking_id FK
+        int changed_by_id FK "nullable"
+        string status
+        text note
+        datetime changed_at
+    }
+    REVIEW {
+        int id PK
+        int booking_id FK
+        int rating "1-5"
+        text comment
+        string sentiment "positive/negative/neutral"
+        float score
+        datetime created_at
+        datetime updated_at
+    }
+    ARTIST_GROUP {
+        int id PK
+        string name UK
+        string group_type "tari/musik/campuran"
+        int leader_id FK "nullable"
+        text description
+        bool is_active
+        datetime created_at
+    }
+    GROUP_MEMBER {
+        int id PK
+        int group_id FK
+        int user_id FK
+        string role_in_group "penari/pemusik/pimpinan"
+        date joined_at
+        bool is_active
+    }
+    SCHEDULE {
+        int id PK
+        int group_id FK
+        int booking_id FK "nullable"
+        int created_by_id FK "nullable"
+        string title
+        datetime start_at
+        datetime end_at
+        string location
+        string status "scheduled/done/cancelled"
+        text notes
+        datetime created_at
+        datetime updated_at
+    }
+    INVENTORY_CATEGORY {
+        int id PK
+        string name UK
+        text description
+        datetime created_at
+    }
+    INVENTORY_ITEM {
+        int id PK
+        int category_id FK
+        int owner_id FK "nullable"
+        string owner_campus
+        string sku UK
+        string name
+        text description
+        int stock_total
+        decimal rental_price_per_day
+        string condition_status "baik/rusak/maintenance"
+        image image
+        bool is_active
+        datetime created_at
+        datetime updated_at
+    }
+    INVENTORY_RESERVATION {
+        int id PK
+        int booking_id FK
+        int item_id FK
+        int quantity
+        decimal unit_price_per_day
+        date reserved_from
+        date reserved_to
+        datetime returned_at
+        string status "reserved/in_use/returned/cancelled"
+        text notes
+        datetime created_at
+    }
+    CAMPUS_LOAN {
+        int id PK
+        string loan_code UK
+        int borrower_id FK
+        string borrower_campus
+        int item_id FK
+        int quantity
+        date requested_from
+        date requested_to
+        text purpose
+        file request_letter
+        string status "pending/approved/rejected/borrowed/returned/cancelled"
+        text admin_note
+        int approved_by_id FK "nullable"
+        datetime actual_returned_at
+        datetime created_at
+        datetime updated_at
+    }
+    PAYMENT {
+        int id PK
+        int booking_id FK
+        int verified_by_id FK "nullable"
+        string payment_code UK
+        decimal amount
+        string payment_type "dp/pelunasan"
+        string method "transfer/tunai/qris/e-wallet"
+        string status "pending/verified/rejected/expired"
+        image proof_image
+        datetime paid_at
+        datetime verified_at
+        text notes
+        datetime created_at
+        datetime updated_at
+    }
+    GALLERY_ALBUM {
+        int id PK
+        string title
+        int booking_id FK "nullable"
+        int created_by_id FK "nullable"
+        text description
+        date activity_date
+        string location
+        image cover_image
+        bool is_published
+        datetime created_at
+        datetime updated_at
+    }
+    GALLERY_IMAGE {
+        int id PK
+        int album_id FK
+        int uploaded_by_id FK "nullable"
+        image image
+        string caption
+        int sort_order
+        datetime created_at
+    }
+    REPORT {
+        int id PK
+        int generated_by_id FK "nullable"
+        string title
+        string report_type "pendapatan/booking/inventaris/jadwal"
+        date period_start
+        date period_end
+        file file
+        text summary
+        datetime generated_at
+    }

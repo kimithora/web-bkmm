@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Developer — Lareh{% endblock %}
+{% block page_title %}Developer{% endblock %}
+{% block page_subtitle %}Tim di balik pengembangan sistem informasi LAREH.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/developer.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- ============================ Hero ============================ -->
+<section class="dev-hero hero reveal">
+  <span class="badge-soft">LAREH Development Team</span>
+  <h2 class="dev-hero-title">Meet Our Developers</h2>
+  <p class="dev-hero-subtitle">The Team Behind LAREH</p>
+  <p class="dev-hero-desc">
+    Kenali tim pengembang yang merancang, membangun, dan mengembangkan LAREH —
+    sistem informasi layanan, manajemen kebudayaan, dan kolaborasi mitra kampus
+    BKMM Jawa Barat. Dedikasi dan kerja sama mereka menjadikan LAREH sebuah
+    platform yang andal, modern, dan mudah digunakan.
+  </p>
+  <div class="dev-hero-meta">
+    <span><i class="bi bi-people me-1"></i>3 Anggota Tim</span>
+    <span class="dev-hero-dot" aria-hidden="true"></span>
+    <span><i class="bi bi-kanban me-1"></i>3 Bidang Kontribusi</span>
+    <span class="dev-hero-dot" aria-hidden="true"></span>
+    <span><i class="bi bi-heart me-1"></i>Dibangun untuk BKMM Jawa Barat</span>
+  </div>
+</section>
+
+<!-- ====================== Team Members ====================== -->
+<section class="dev-section reveal" aria-labelledby="dev-team-title">
+  <div class="dev-section-head">
+    <span class="dev-section-kicker">Tim Kami</span>
+    <h2 id="dev-team-title">Team Members</h2>
+    <p>Tiga anggota tim dengan peran saling melengkapi untuk menghadirkan LAREH.</p>
+  </div>
+
+  <div class="row g-4 dev-team-grid">
+    {% for member in team_members %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <article class="dev-card card-soft h-100 reveal"
+               style="--dev-accent: {{ member.accent }};">
+        <div class="dev-card-accent" aria-hidden="true"></div>
+
+        <div class="dev-card-body">
+          <div class="dev-photo">
+            <img src="{% static member.photo %}"
+                 alt="Placeholder foto profil {{ member.name }}"
+                 width="120" height="120" loading="lazy">
+            <span class="dev-photo-badge" aria-hidden="true">{{ member.initials }}</span>
+          </div>
+
+          <h3 class="dev-name">{{ member.name }}</h3>
+          <span class="dev-role-main">{{ member.primary_role }}</span>
+
+          <ul class="dev-roles">
+            {% for role in member.roles %}
+            <li><i class="bi bi-patch-check me-1"></i>{{ role }}</li>
+            {% endfor %}
+          </ul>
+
+          <p class="dev-desc">{{ member.description }}</p>
+        </div>
+
+        <div class="dev-card-footer">
+          <i class="bi bi-mortarboard me-1"></i>
+          LAREH Development Team
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- =================== Project Contribution =================== -->
+<section class="dev-section reveal" aria-labelledby="dev-contrib-title">
+  <div class="dev-section-head">
+    <span class="dev-section-kicker">Pembagian Tugas</span>
+    <h2 id="dev-contrib-title">Project Contribution</h2>
+    <p>Kontribusi tim dikelompokkan ke dalam tiga bidang pekerjaan utama.</p>
+  </div>
+
+  <div class="row g-4">
+    {% for item in contributions %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="dev-contrib card-soft h-100 reveal">
+        <div class="dev-contrib-icon"><i class="bi {{ item.icon }}"></i></div>
+        <div class="dev-contrib-step" aria-hidden="true">0{{ forloop.counter }}</div>
+        <h3>{{ item.title }}</h3>
+        <div class="dev-contrib-owner">
+          <i class="bi bi-person-badge me-1"></i>{{ item.owner }}
+        </div>
+        <ul class="dev-contrib-list">
+          {% for point in item.items %}
+          <li>{{ point }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ==================== About the Project ==================== -->
+<section class="dev-section reveal" aria-labelledby="dev-about-title">
+  <div class="dev-about card-soft">
+    <div class="dev-about-icon" aria-hidden="true"><i class="bi bi-bookmark-star"></i></div>
+    <div class="dev-about-body">
+      <span class="dev-section-kicker">Tentang Proyek</span>
+      <h2 id="dev-about-title">About the Project</h2>
+      <p>
+        <strong>LAREH</strong> adalah sistem informasi yang dikembangkan untuk
+        mendukung layanan, manajemen kebudayaan, serta kolaborasi mitra kampus
+        <strong>BKMM Jawa Barat</strong>. Sistem ini mempermudah pengelolaan
+        layanan kesenian, pemesanan, jadwal, inventaris, dan kerja sama antar
+        mitra dalam satu platform daring yang terpadu.
+      </p>
+      <div class="dev-about-tags">
+        <span>Layanan</span>
+        <span>Manajemen Kebudayaan</span>
+        <span>Kolaborasi Mitra Kampus</span>
+        <span>BKMM Jawa Barat</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================== Footer ========================== -->
+<footer class="dev-footer reveal">
+  <div class="dev-footer-gonjong" aria-hidden="true"></div>
+  <div class="dev-footer-inner">
+    <div class="dev-footer-brand">
+      <i class="bi bi-music-note-beamed"></i>
+      <span>Lareh</span>
+    </div>
+    <p class="dev-footer-team">
+      <strong>LAREH Development Team</strong> — Kimi Thora Refolino,
+      Olivia Apriyani, Adriana Bernadeta Rahakbawu.
+    </p>
+    <p class="dev-footer-project">
+      LAREH — Sistem Informasi Layanan, Manajemen Kebudayaan, dan Kolaborasi
+      Mitra Kampus BKMM Jawa Barat.
+    </p>
+    <nav class="dev-footer-links" aria-label="Tautan footer">
+      <a href="{% url 'pages:home' %}">Beranda</a>
+      <a href="{% url 'pages:catalog' %}">Katalog</a>
+      <a href="{% url 'pages:terms' %}">Syarat &amp; Ketentuan</a>
+      <a href="{% url 'pages:developer' %}" aria-current="page">Developer</a>
+    </nav>
+    <div class="dev-footer-bottom">
+      <span>&copy; 2026 LAREH Development Team. Hak cipta dilindungi.</span>
+      <span>Dibangun dengan Django &amp; Bootstrap.</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/developer.js' %}" defer></script>
+{% endblock %}

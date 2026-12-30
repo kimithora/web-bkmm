@@ -312,6 +312,111 @@ def terms_page(request):
     })
 
 # --------------------------------------------------------------------- #
+# Halaman Developer (tim pengembang LAREH)
+# --------------------------------------------------------------------- #
+
+# Data tim pengembang LAREH. Bersifat statis (tanpa database) agar halaman
+# ini tetap dapat ditampilkan tanpa perubahan skema apa pun. 'photo' menunjuk
+# berkas placeholder di static/img/developers/ — ganti dengan foto asli bila
+# tersedia (cukup timpa berkasnya, tidak perlu mengubah template).
+DEVELOPER_TEAM = [
+    {
+        'slug': 'kimi-thora-refolino',
+        'name': 'Kimi Thora Refolino',
+        'initials': 'KR',
+        'primary_role': 'Project Leader',
+        'roles': ['Project Leader', 'BackEnd Developer'],
+        'accent': '#8F1D2C',
+        'photo': 'img/developers/kimi-thora-refolino.svg',
+        'description': (
+            'Bertanggung jawab dalam memimpin dan mengoordinasikan keseluruhan '
+            'proses pengembangan proyek LAREH, merancang arsitektur sistem, '
+            'mengembangkan logika backend, mengelola database, serta memastikan '
+            'integrasi dan fungsionalitas sistem berjalan sesuai kebutuhan.'
+        ),
+    },
+    {
+        'slug': 'olivia-apriyani',
+        'name': 'Olivia Apriyani',
+        'initials': 'OA',
+        'primary_role': 'UI/UX Designer',
+        'roles': ['UI/UX Designer', 'FrontEnd Developer'],
+        'accent': '#C5A15A',
+        'photo': 'img/developers/olivia-apriyani.svg',
+        'description': (
+            'Bertanggung jawab dalam merancang pengalaman dan antarmuka pengguna '
+            '(UI/UX), mengembangkan tampilan frontend, memastikan konsistensi '
+            'desain visual, serta menciptakan pengalaman penggunaan website yang '
+            'intuitif, responsif, dan mudah dipahami.'
+        ),
+    },
+    {
+        'slug': 'adriana-bernadeta-rahakbawu',
+        'name': 'Adriana Bernadeta Rahakbawu',
+        'initials': 'AR',
+        'primary_role': 'Quality Assurance (QA)',
+        'roles': ['Quality Assurance (QA)', 'System Engineer'],
+        'accent': '#5B1420',
+        'photo': 'img/developers/adriana-bernadeta-rahakbawu.svg',
+        'description': (
+            'Bertanggung jawab dalam melakukan pengujian dan evaluasi kualitas '
+            'sistem, mengidentifikasi bug dan potensi kesalahan, memastikan '
+            'setiap fitur berjalan sesuai kebutuhan, serta mendukung perancangan '
+            'dan pengelolaan infrastruktur sistem.'
+        ),
+    },
+]
+
+# Pembagian kontribusi tim berdasarkan bidang pekerjaan.
+DEVELOPER_CONTRIBUTIONS = [
+    {
+        'icon': 'bi-diagram-3',
+        'title': 'Project Management & Backend Development',
+        'owner': 'Kimi Thora Refolino',
+        'items': [
+            'Memimpin dan mengoordinasikan proses pengembangan LAREH',
+            'Merancang arsitektur sistem serta logika backend',
+            'Mengelola basis data dan integrasi antar modul',
+            'Memastikan fungsionalitas sistem sesuai kebutuhan',
+        ],
+    },
+    {
+        'icon': 'bi-pen-angle',
+        'title': 'UI/UX Design & Frontend Development',
+        'owner': 'Olivia Apriyani',
+        'items': [
+            'Merancang pengalaman dan antarmuka pengguna (UI/UX)',
+            'Mengembangkan tampilan frontend halaman LAREH',
+            'Menjaga konsistensi identitas visual website',
+            'Menciptakan pengalaman intuitif dan responsif',
+        ],
+    },
+    {
+        'icon': 'bi-clipboard-check',
+        'title': 'Quality Assurance & System Engineering',
+        'owner': 'Adriana Bernadeta Rahakbawu',
+        'items': [
+            'Menguji dan mengevaluasi kualitas sistem',
+            'Mengidentifikasi bug dan potensi kesalahan',
+            'Memastikan setiap fitur berjalan sesuai kebutuhan',
+            'Mendukung perancangan infrastruktur sistem',
+        ],
+    },
+]
+
+
+@require_http_methods(['GET'])
+def developer_page(request):
+    """Halaman informasi tim pengembang LAREH (konten statis, tanpa database)."""
+    return render(request, 'pages/developer.html', {
+        'page_title': 'Developer',
+        'page_subtitle': 'Kenali tim di balik pengembangan sistem informasi LAREH.',
+        'team_members': DEVELOPER_TEAM,
+        'contributions': DEVELOPER_CONTRIBUTIONS,
+    })
+
+
+# --------------------------------------------------------------------- #
 # Lupa kata sandi (OTP email + reset password)
 # --------------------------------------------------------------------- #
 
