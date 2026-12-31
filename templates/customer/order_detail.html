@@ -236,6 +236,9 @@
         {% endif %}
 
         {% if booking.status == 'pending' or booking.status == 'confirmed' %}
+        <hr class="my-3">
+        {% include 'customer/_payment_methods.html' %}
+
         <h3 class="h6 fw-bold mt-3">Kirim Bukti Pembayaran</h3>
         <form method="post" action="{% url 'pages:order_detail' pk=booking.pk %}"
               enctype="multipart/form-data">

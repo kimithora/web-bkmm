@@ -1,0 +1,54 @@
+{% load static %}
+{# Info tujuan pembayaran: QRIS, e-wallet, dan rekening bank (nomor simulasi). #}
+<div class="pay-methods mb-3">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <h3 class="h6 fw-bold mb-0">
+      <i class="bi bi-cash-coin me-1 text-warning"></i>Metode Pembayaran
+    </h3>
+    <span class="badge text-bg-light border">Simulasi</span>
+  </div>
+
+  <div class="row g-3 align-items-start">
+    <div class="col-auto">
+      <img src="{% static 'img/qris.png' %}" alt="QRIS simulasi"
+           class="qris-thumb rounded border">
+      <div class="text-center small text-muted mt-1">Scan QRIS</div>
+    </div>
+
+    <div class="col">
+      <div class="small fw-bold text-uppercase text-muted mb-1">
+        <i class="bi bi-wallet2 me-1 text-warning"></i>E-Wallet
+      </div>
+      <div class="pay-acct">
+        <span>DANA <span class="small text-muted d-block">a.n. Lareh BKMM</span></span>
+        <span class="font-monospace fw-semibold">0812-3456-7890</span>
+      </div>
+      <div class="pay-acct">
+        <span>GoPay <span class="small text-muted d-block">a.n. Lareh BKMM</span></span>
+        <span class="font-monospace fw-semibold">0812-9876-5432</span>
+      </div>
+
+      <div class="small fw-bold text-uppercase text-muted mt-3 mb-1">
+        <i class="bi bi-bank me-1 text-warning"></i>Transfer Bank
+      </div>
+      <div class="pay-acct">
+        <span>BRI <span class="small text-muted d-block">a.n. Lareh BKMM</span></span>
+        <span class="font-monospace fw-semibold">1234-5678-9012-345</span>
+      </div>
+      <div class="pay-acct">
+        <span>BCA <span class="small text-muted d-block">a.n. Lareh BKMM</span></span>
+        <span class="font-monospace fw-semibold">1234-5678-90</span>
+      </div>
+      <div class="pay-acct">
+        <span>BNI <span class="small text-muted d-block">a.n. Lareh BKMM</span></span>
+        <span class="font-monospace fw-semibold">1234-5678-9012</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="small text-muted mb-0 mt-2">
+    <i class="bi bi-info-circle me-1"></i>
+    Nomor di atas adalah data simulasi. Setelah transfer, unggah bukti pada
+    formulir di bawah untuk DP atau pelunasan.
+  </p>
+</div>

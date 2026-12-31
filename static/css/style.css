@@ -682,3 +682,41 @@ body {
     color: #8a6d1b;
     text-decoration: underline;
   }
+
+/* ---------- Info metode pembayaran (QRIS, e-wallet, rekening) ---------- */
+
+.pay-methods {
+  border: 1px solid var(--bkmm-border);
+  border-radius: .75rem;
+  background: #fffdf7;
+  padding: 1rem;
+}
+
+.pay-methods .qris-thumb {
+  display: block;
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  background: #fff;
+  padding: .35rem;
+}
+
+.pay-methods .pay-acct {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .4rem 0;
+  border-bottom: 1px dashed var(--bkmm-border);
+  font-size: .875rem;
+}
+
+.pay-methods .pay-acct:last-of-type {
+  border-bottom: 0;
+}
+
+.pay-methods .pay-acct .font-monospace {
+  letter-spacing: .02em;
+  color: var(--bkmm-charcoal);
+  white-space: nowrap;
+}
