@@ -327,7 +327,7 @@ DEVELOPER_TEAM = [
         'primary_role': 'Project Leader',
         'roles': ['Project Leader', 'BackEnd Developer'],
         'accent': '#8F1D2C',
-        'photo': 'img/developers/kimi-thora-refolino.svg',
+        'photo': 'img/developers/kimi.png',
         'description': (
             'Bertanggung jawab dalam memimpin dan mengoordinasikan keseluruhan '
             'proses pengembangan proyek LAREH, merancang arsitektur sistem, '
@@ -342,7 +342,7 @@ DEVELOPER_TEAM = [
         'primary_role': 'UI/UX Designer',
         'roles': ['UI/UX Designer', 'FrontEnd Developer'],
         'accent': '#C5A15A',
-        'photo': 'img/developers/olivia-apriyani.svg',
+        'photo': 'img/developers/olivia.png',
         'description': (
             'Bertanggung jawab dalam merancang pengalaman dan antarmuka pengguna '
             '(UI/UX), mengembangkan tampilan frontend, memastikan konsistensi '
