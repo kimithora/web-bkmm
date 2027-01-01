@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Latar maroon -->
+  <rect width="200" height="200" fill="#8F1D2C" rx="30"/>
+  <!-- Atap gonjong (Minangkabau) -->
+  <path fill="#C5A15A" d="M20 150 Q100 30 180 150 L20 150 Z"/>
+  <path fill="none" stroke="#F7F3EB" stroke-width="3" stroke-linecap="round" d="M20 150 Q100 60 180 150"/>
+  <!-- Garis tepi bawah emas -->
+  <path fill="none" stroke="#C5A15A" stroke-width="5" stroke-linecap="round" d="M20 150 Q100 20 180 150"/>
+  <!-- Titik kesenian -->
+  <circle cx="100" cy="140" r="9" fill="#F7F3EB"/>
+  <circle cx="100" cy="140" r="4" fill="#C5A15A"/>
+</svg>

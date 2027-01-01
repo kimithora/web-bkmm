@@ -26,6 +26,7 @@ h1,h2,h3,h4,h5,h6,.stat-value{letter-spacing:-.015em}
 .sidebar .brand{flex-wrap:wrap;background:var(--maroon-deep);border:0}
 .sidebar .brand::after{content:"";width:100%;height:8px;background:var(--songket)}
 .sidebar .brand span{font-weight:800;font-size:1.3rem}
+.sidebar .brand .brand-icon{width: 95px;height: 95px;display:block;flex-shrink:0;margin-right:8px}
 .sidebar .brand small{margin:0;flex-basis:100%;border:0;padding:0;letter-spacing:0;font-size:.72rem}
 .sidebar-nav .nav-section{text-transform:none;letter-spacing:0;font-size:.78rem;color:#A8A29A}
 .sidebar-nav .nav-link{color:#E4DFD6;border-left:3px solid transparent}

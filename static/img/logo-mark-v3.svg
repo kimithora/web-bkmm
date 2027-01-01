@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Latar lingkaran maroon -->
+  <circle cx="100" cy="100" r="88" fill="#8F1D2C"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#C5A15A" stroke-width="5" stroke-linecap="round"/>
+  <!-- Monogram "L" stylis -->
+  <path fill="#F7F3EB" d="M42 158 L42 42 L78 42 L78 118 L122 118 L122 158 Z"/>
+  <path fill="#C5A15A" d="M42 158 L42 42 L78 42 L78 118 L100 118 L100 158 Z"/>
+  <!-- Titik di huruf L -->
+  <circle cx="78" cy="118" r="6" fill="#C5A15A"/>
+</svg>

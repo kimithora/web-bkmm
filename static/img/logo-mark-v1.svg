@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Latar lingkaran maroon -->
+  <circle cx="100" cy="100" r="90" fill="#8F1D2C"/>
+  <!-- Pinggir emas -->
+  <circle cx="100" cy="100" r="90" fill="none" stroke="#C5A15A" stroke-width="6" stroke-linecap="round"/>
+  <!-- Ornament titik-titik seninya (seni budaya) -->
+  <circle cx="62" cy="78" r="7" fill="#F7F3EB" opacity="0.9"/>
+  <circle cx="138" cy="78" r="7" fill="#F7F3EB" opacity="0.9"/>
+  <circle cx="62" cy="122" r="7" fill="#F7F3EB" opacity="0.9"/>
+  <circle cx="138" cy="122" r="7" fill="#F7F3EB" opacity="0.9"/>
+  <!-- Pusat -->
+  <circle cx="100" cy="100" r="14" fill="#C5A15A"/>
+  <circle cx="100" cy="100" r="6" fill="#F7F3EB"/>
+</svg>
